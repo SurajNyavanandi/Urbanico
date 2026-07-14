@@ -96,14 +96,12 @@ export default function OTPScreen() {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Back Button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handleBack}>
           <Text style={styles.backButton}>←</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Content */}
       <View style={styles.content}>
         <View style={styles.iconContainer}>
           <Text style={styles.icon}>📱</Text>
@@ -112,7 +110,6 @@ export default function OTPScreen() {
         <Text style={styles.title}>Enter verification code</Text>
         <Text style={styles.subtitle}>A 6-digit verification code has been sent on {phoneNumber}</Text>
 
-        {/* OTP Input Fields */}
         <View style={styles.otpContainer}>
           {otp.map((digit, index) => (
             <TextInput
@@ -134,19 +131,17 @@ export default function OTPScreen() {
                   handleBackspace(index);
                 }
               }}
-              selectionColor="#6c5ce7"
+              selectionColor="#2ecc71"
               placeholder=""
             />
           ))}
         </View>
 
-        {/* Timer */}
         <View style={styles.timerContainer}>
           <Text style={styles.timerIcon}>⏱️</Text>
           <Text style={styles.timerText}>{formatTimer()}</Text>
         </View>
 
-        {/* Resend */}
         <View style={styles.resendContainer}>
           <Text style={styles.resendLabel}>Didn't receive code? </Text>
           <TouchableOpacity onPress={handleResend} disabled={resendDisabled}>
@@ -162,7 +157,6 @@ export default function OTPScreen() {
         </View>
       </View>
 
-      {/* Verify Button */}
       <View style={styles.bottomSection}>
         <TouchableOpacity
           style={[
@@ -238,7 +232,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   otpInputActive: {
-    borderColor: '#6c5ce7',
+    borderColor: '#2ecc71',
   },
   timerContainer: {
     flexDirection: 'row',
@@ -269,7 +263,7 @@ const styles = StyleSheet.create({
   resendButtonText: {
     fontSize: RFValue(13),
     fontWeight: '600',
-    color: '#6c5ce7',
+    color: '#2ecc71',
   },
   resendButtonTextDisabled: {
     color: '#bdc3c7',
@@ -286,7 +280,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   verifyButtonActive: {
-    backgroundColor: '#6c5ce7',
+    backgroundColor: '#2ecc71',
   },
   verifyButtonText: {
     fontSize: RFValue(16),

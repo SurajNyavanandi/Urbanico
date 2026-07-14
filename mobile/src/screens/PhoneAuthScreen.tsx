@@ -25,16 +25,16 @@ export default function PhoneAuthScreen() {
   const [countryCode] = useState('+91');
   const router = useRouter();
 
-const handleContinue = () => {
-  if (phoneNumber.length === 10) {
-    router.push({
-      pathname: '/otp',
-      params: { phone: `${countryCode}${phoneNumber}` },
-    });
-  } else {
-    alert('Please enter a valid 10-digit phone number');
-  }
-};
+  const handleContinue = () => {
+    if (phoneNumber.length === 10) {
+      router.push({
+        pathname: '/otp',
+        params: { phone: `${countryCode}${phoneNumber}` },
+      });
+    } else {
+      alert('Please enter a valid 10-digit phone number');
+    }
+  };
 
   const handleSkip = () => {
     router.push('/home');
@@ -42,14 +42,12 @@ const handleContinue = () => {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Skip Button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handleSkip}>
           <Text style={styles.skipButton}>Skip</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Content */}
       <View style={styles.content}>
         <View style={styles.iconContainer}>
           <Text style={styles.icon}>☎️</Text>
@@ -59,7 +57,6 @@ const handleContinue = () => {
         <Text style={styles.subtitle}>We'll send you a text with a verification code.</Text>
         <Text style={styles.subtitle}>Standard tariff may apply.</Text>
 
-        {/* Phone Input */}
         <View style={styles.phoneInputContainer}>
           <View style={styles.countryCodeButton}>
             <Text style={styles.countryCodeText}>{countryCode}</Text>
@@ -79,7 +76,6 @@ const handleContinue = () => {
         {phoneNumber && <Text style={styles.displayNumber}>{countryCode} {phoneNumber}</Text>}
       </View>
 
-      {/* Bottom Section */}
       <View style={styles.bottomSection}>
         <Text style={styles.tcText}>
           By continuing, you agree to our{' '}
@@ -115,12 +111,12 @@ const styles = StyleSheet.create({
   skipButton: {
     fontSize: RFValue(16),
     fontWeight: '600',
-    color: '#7f8c8d',
+    color: '#2ecc71',
     paddingHorizontal: width * 0.04,
     paddingVertical: height * 0.01,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ecf0f1',
+    borderWidth: 2,
+    borderColor: '#2ecc71',
   },
   content: {
     flex: 1,
@@ -211,7 +207,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   continueButtonActive: {
-    backgroundColor: '#6c5ce7',
+    backgroundColor: '#2ecc71',
   },
   continueButtonText: {
     fontSize: RFValue(16),

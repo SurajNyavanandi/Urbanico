@@ -16,7 +16,7 @@ export default function HomeScreen() {
   const router = useRouter();
 
   const handleLogout = () => {
-    router.replace('/');
+   router.replace('/');
   };
 
   return (
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   logoutButton: {
     paddingVertical: height * 0.022,
     borderRadius: 12,
-    backgroundColor: '#e74c3c',
+    backgroundColor: '#2ecc71',
     alignItems: 'center',
     justifyContent: 'center',
   },
