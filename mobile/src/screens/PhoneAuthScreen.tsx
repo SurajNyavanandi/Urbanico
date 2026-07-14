@@ -9,6 +9,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { api } from '../services/api';
 
 const { width, height } = Dimensions.get('window');
 
@@ -23,14 +24,29 @@ const RFValue = (fontSize: number) => {
 export default function PhoneAuthScreen() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [countryCode] = useState('+91');
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (phoneNumber.length === 10) {
-      router.push({
-        pathname: '/otp',
-        params: { phone: `${countryCode}${phoneNumber}` },
-      });
+      setLoading(true);
+      try {
+        const fullNumber = `${countryCode}${phoneNumber}`;
+        const response = await api.sendOTP(fullNumber);
+        
+        if (response.success) {
+          router.push({
+            pathname: '/otp',
+            params: { phone: fullNumber },
+          });
+        } else {
+          alert(response.message || 'Failed to send OTP');
+        }
+      } catch (error) {
+        alert('Network error. Please try again.');
+      } finally {
+        setLoading(false);
+      }
     } else {
       alert('Please enter a valid 10-digit phone number');
     }
@@ -73,7 +89,11 @@ export default function PhoneAuthScreen() {
           />
         </View>
 
-        {phoneNumber && <Text style={styles.displayNumber}>{countryCode} {phoneNumber}</Text>}
+ {phoneNumber && (
+  <Text style={styles.displayNumber}>
+    {countryCode}{phoneNumber}
+  </Text>
+)}
       </View>
 
       <View style={styles.bottomSection}>
@@ -88,9 +108,11 @@ export default function PhoneAuthScreen() {
             phoneNumber.length === 10 && styles.continueButtonActive,
           ]}
           onPress={handleContinue}
-          disabled={phoneNumber.length !== 10}
+          disabled={phoneNumber.length !== 10 || loading}
         >
-          <Text style={styles.continueButtonText}>Continue</Text>
+          <Text style={styles.continueButtonText}>
+            {loading ? 'Sending...' : 'Continue'}
+          </Text>
         </TouchableOpacity>
       </View>
     </ScrollView>

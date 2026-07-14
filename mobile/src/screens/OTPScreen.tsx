@@ -9,6 +9,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api } from '../services/api';
 
 const { width, height } = Dimensions.get('window');
 
@@ -24,6 +26,7 @@ export default function OTPScreen() {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [timer, setTimer] = useState(15);
   const [resendDisabled, setResendDisabled] = useState(true);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
   const params = useLocalSearchParams();
   const phoneNumber = params.phone as string;
@@ -67,21 +70,46 @@ export default function OTPScreen() {
     }
   };
 
-  const handleVerify = (code?: string) => {
+  const handleVerify = async (code?: string) => {
     const otpCode = code || otp.join('');
     if (otpCode.length === 6) {
-      alert(`OTP Verified: ${otpCode}`);
-      router.push('/home');
+      setLoading(true);
+      try {
+        const response = await api.verifyOTP(phoneNumber, otpCode);
+        
+        if (response.success) {
+          // Store token and user data
+          await AsyncStorage.setItem('token', response.token);
+          await AsyncStorage.setItem('user', JSON.stringify(response.user));
+          
+          alert('OTP Verified Successfully!');
+          router.push('/home');
+        } else {
+          alert(response.message || 'Invalid OTP');
+          setOtp(['', '', '', '', '', '']);
+          inputRefs.current[0]?.focus();
+        }
+      } catch (error) {
+        alert('Network error. Please try again.');
+      } finally {
+        setLoading(false);
+      }
     } else {
       alert('Please enter all 6 digits');
     }
   };
 
-  const handleResend = () => {
+  const handleResend = async () => {
     setOtp(['', '', '', '', '', '']);
     setTimer(15);
     setResendDisabled(true);
     inputRefs.current[0]?.focus();
+    
+    try {
+      await api.sendOTP(phoneNumber);
+    } catch (error) {
+      console.error('Resend failed:', error);
+    }
   };
 
   const handleBack = () => {
@@ -133,6 +161,7 @@ export default function OTPScreen() {
               }}
               selectionColor="#2ecc71"
               placeholder=""
+              editable={!loading}
             />
           ))}
         </View>
@@ -144,11 +173,11 @@ export default function OTPScreen() {
 
         <View style={styles.resendContainer}>
           <Text style={styles.resendLabel}>Didn't receive code? </Text>
-          <TouchableOpacity onPress={handleResend} disabled={resendDisabled}>
+          <TouchableOpacity onPress={handleResend} disabled={resendDisabled || loading}>
             <Text
               style={[
                 styles.resendButtonText,
-                resendDisabled && styles.resendButtonTextDisabled,
+                (resendDisabled || loading) && styles.resendButtonTextDisabled,
               ]}
             >
               Resend
@@ -164,9 +193,11 @@ export default function OTPScreen() {
             otp.every((digit) => digit !== '') && styles.verifyButtonActive,
           ]}
           onPress={() => handleVerify()}
-          disabled={!otp.every((digit) => digit !== '')}
+          disabled={!otp.every((digit) => digit !== '') || loading}
         >
-          <Text style={styles.verifyButtonText}>Verify</Text>
+          <Text style={styles.verifyButtonText}>
+            {loading ? 'Verifying...' : 'Verify'}
+          </Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
