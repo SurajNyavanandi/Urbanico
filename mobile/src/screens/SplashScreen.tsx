@@ -1,60 +1,43 @@
+import React from 'react';
+import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Dimensions, ScaledSize } from 'react-native';
+const { width, height } = Dimensions.get('window');
 
-export default function ResponsiveScreen() {
-  const [dimensions, setDimensions] = useState(Dimensions.get('window'));
+const RFValue = (fontSize: number) => {
+  const standardScreenHeight = 812;
+  const standardScreenWidth = 375;
+  const heightPercent = (fontSize * height) / standardScreenHeight;
+  const widthPercent = (fontSize * width) / standardScreenWidth;
+  return Math.min(heightPercent, widthPercent);
+};
 
-  useEffect(() => {
-    const subscription = Dimensions.addEventListener('change', ({ window }) => {
-      setDimensions(window);
-    });
-    return () => subscription?.remove();
-  }, []);
-
-  const isDesktop = dimensions.width >= 768;
-  const scale = (size: number) => (isDesktop ? size : (dimensions.width / 375) * size);
-
+export default function SplashScreen() {
   return (
-    <View style={[styles.container, isDesktop ? styles.containerDesktop : styles.containerMobile]}>
-      
-      {/* Brand Info Section */}
-      <View style={[styles.infoSection, isDesktop ? styles.infoSectionDesktop : styles.infoSectionMobile]}>
-        <View style={styles.contentWrapper}>
-          <Text style={[styles.title, { fontSize: scale(42) }]}>Urbanico</Text>
-          <Text style={[styles.subtitle, { fontSize: scale(16) }]}>simplifying construction.</Text>
-          <Text style={[styles.subtitle, { fontSize: scale(16) }]}>Empowering professionals.</Text>
-          <View style={[styles.underline, { marginTop: scale(20) }]} />
+    <View style={styles.container}>
+      {/* Left Side */}
+      <View style={styles.leftSection}>
+        <View style={styles.leftContent}>
+          <Text style={styles.title}>Urbanico</Text>
+          <View style={styles.underline} />
+          <Text style={styles.subtitle}>Simplifying construction.</Text>
+          <Text style={styles.subtitle}>Empowering professionals.</Text>
         </View>
-        
-        {/* Render Location inside info section on desktop view */}
-        {isDesktop && <Text style={[styles.location, styles.locationDesktop]}>Hyderabad  |  India</Text>}
+        <Text style={styles.location}>Hyderabad | India</Text>
       </View>
 
-      {/* Green Graphic Section */}
-      <View style={[styles.graphicSection, isDesktop ? styles.graphicSectionDesktop : styles.graphicSectionMobile]}>
-        {/* Decorative Background Circles */}
-        <View style={[styles.circle, isDesktop ? styles.circleTopRightDesktop : styles.circleTopRightMobile]} />
-        <View style={[styles.circle, isDesktop ? styles.circleBottomLeftDesktop : styles.circleBottomCenterMobile]} />
-
-        {/* Floating Logo Card */}
-        <View style={[styles.logoCard, { width: isDesktop ? 320 : dimensions.width * 0.75 }]}>
+      {/* Right Side */}
+      <LinearGradient colors={['#2ecc71', '#27ae60']} style={styles.rightSection}>
+        <View style={[styles.decorativeCircle, { width: height * 0.6, height: height * 0.6 }]} />
+        <View style={styles.logoCard}>
           <View style={styles.logoContainer}>
-            <View style={styles.iconBox}>
-              <View style={styles.iconLineContainer}>
-                <View style={styles.iconLeftLine} />
-                <View style={styles.iconCenterBuilding} />
-                <View style={styles.iconRightLine} />
-              </View>
+            <View style={styles.icon}>
+              <Text style={styles.iconText}>🏢</Text>
             </View>
             <Text style={styles.logoText}>urbanico</Text>
           </View>
         </View>
-
-        {/* Render Location at the bottom inside green area on mobile view */}
-        {!isDesktop && <Text style={[styles.location, styles.locationMobile]}>Hyderabad  |  India</Text>}
-      </View>
-
+      </LinearGradient>
     </View>
   );
 }
@@ -62,178 +45,90 @@ export default function ResponsiveScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  containerDesktop: {
     flexDirection: 'row',
-  },
-  containerMobile: {
-    flexDirection: 'column',
-  },
-  
-  // Info Panel
-  infoSection: {
-    justifyContent: 'center',
     backgroundColor: '#ffffff',
   },
-  infoSectionDesktop: {
-    flex: 1.2,
-    paddingHorizontal: 80,
+  leftSection: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    paddingHorizontal: '5%',
+    paddingVertical: '8%',
+    justifyContent: 'space-between',
   },
-  infoSectionMobile: {
-    flex: 1.2,
-    paddingHorizontal: 32,
-    paddingTop: 40,
-  },
-  contentWrapper: {
-    alignItems: 'flex-start',
+  leftContent: {
+    justifyContent: 'flex-start',
   },
   title: {
-    fontWeight: '700',
+    fontSize: RFValue(48),
+    fontWeight: 'bold',
     color: '#000000',
-    marginBottom: 16,
-  },
-  subtitle: {
-    color: '#333333',
-    lineHeight: 24,
+    marginBottom: height * 0.03,
   },
   underline: {
-    width: 50,
-    height: 3,
-    backgroundColor: '#22c55e',
+    width: width * 0.08,
+    height: 4,
+    backgroundColor: '#2ecc71',
+    marginBottom: height * 0.03,
   },
-
-  // Graphic Panel
-  graphicSection: {
-    backgroundColor: '#22c55e',
-    alignItems: 'center',
+  subtitle: {
+    fontSize: RFValue(14),
+    color: '#7f8c8d',
+    marginBottom: height * 0.01,
+    lineHeight: RFValue(20),
+  },
+  location: {
+    fontSize: RFValue(11),
+    color: '#95a5a6',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  rightSection: {
+    flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     position: 'relative',
     overflow: 'hidden',
   },
-  graphicSectionDesktop: {
-    flex: 1,
-  },
-  graphicSectionMobile: {
-    flex: 1,
-  },
-
-  // Responsive Decorative Circles
-  circle: {
+  decorativeCircle: {
     position: 'absolute',
-    backgroundColor: '#16a34a',
-    borderRadius: 999,
+    bottom: -height * 0.15,
+    left: -width * 0.15,
+    borderRadius: height * 0.3,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
-  circleTopRightDesktop: {
-    width: 300,
-    height: 300,
-    top: -100,
-    right: -100,
-    opacity: 0.4,
-  },
-  circleTopRightMobile: {
-    width: 160,
-    height: 160,
-    top: -40,
-    right: -40,
-    opacity: 0.7,
-  },
-  circleBottomLeftDesktop: {
-    width: 400,
-    height: 400,
-    bottom: -150,
-    left: -100,
-    opacity: 0.4,
-  },
-  circleBottomCenterMobile: {
-    width: 280,
-    height: 280,
-    bottom: -120,
-    alignSelf: 'center',
-    opacity: 0.6,
-  },
-
-  // Logo Component
   logoCard: {
     backgroundColor: '#ffffff',
-    borderRadius: 16,
-    paddingVertical: 20,
-    paddingHorizontal: 28,
-    maxWidth: 320,
-    elevation: 8,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
+    borderRadius: width * 0.05,
+    padding: width * 0.08,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: height * 0.005 },
+    shadowOpacity: 0.2,
+    shadowRadius: width * 0.02,
     zIndex: 10,
+    maxWidth: width * 0.7,
   },
   logoContainer: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  iconBox: {
-    width: 36,
-    height: 36,
-    backgroundColor: '#22c55e',
-    borderRadius: 8,
+  icon: {
+    width: width * 0.15,
+    height: width * 0.15,
+    backgroundColor: '#2ecc71',
+    borderRadius: width * 0.03,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
+    marginBottom: height * 0.02,
   },
-  iconLineContainer: {
-    width: '60%',
-    height: '60%',
-    borderWidth: 2,
-    borderColor: '#ffffff',
-    borderRadius: 2,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  iconLeftLine: {
-    position: 'absolute',
-    left: 2,
-    bottom: 0,
-    width: 2,
-    height: '50%',
-    backgroundColor: '#ffffff',
-  },
-  iconCenterBuilding: {
-    width: 4,
-    height: '80%',
-    backgroundColor: '#ffffff',
-  },
-  iconRightLine: {
-    position: 'absolute',
-    right: 2,
-    bottom: 0,
-    width: 2,
-    height: '40%',
-    backgroundColor: '#ffffff',
+  iconText: {
+    fontSize: RFValue(40),
   },
   logoText: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#1a1a1a',
-    letterSpacing: -0.5,
-  },
-
-  // Location Rules
-  location: {
-    fontSize: 11,
-    letterSpacing: 1.5,
-    zIndex: 10,
-  },
-  locationDesktop: {
-    position: 'absolute',
-    bottom: 40,
-    left: 80,
-    color: '#95a5a6',
-  },
-  locationMobile: {
-    position: 'absolute',
-    bottom: 32,
-    color: '#ffffff',
-    opacity: 0.8,
+    fontSize: RFValue(18),
+    fontWeight: '600',
+    color: '#000000',
+    letterSpacing: 1,
   },
 });
