@@ -1,5 +1,5 @@
-import PhoneAuthScreen from '@/screens/PhoneAuthScreen';
+import EmailAuthScreen from '@/screens/EmailAuthScreen';
 
 export default function Index() {
-  return <PhoneAuthScreen />;
+  return <EmailAuthScreen />;
 }

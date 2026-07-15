@@ -2,21 +2,21 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.41:3000';
 
 export const api = {
   // Send OTP
-  sendOTP: async (phoneNumber: string) => {
+  sendOTP: async (email: string) => {
     const response = await fetch(`${API_URL}/api/auth/send-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phoneNumber }),
+      body: JSON.stringify({ email }),
     });
     return response.json();
   },
 
   // Verify OTP
-  verifyOTP: async (phoneNumber: string, otp: string) => {
+  verifyOTP: async (email: string, otp: string) => {
     const response = await fetch(`${API_URL}/api/auth/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phoneNumber, otp }),
+      body: JSON.stringify({ email, otp }),
     });
     return response.json();
   },

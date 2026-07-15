@@ -1,4 +1,4 @@
-import PhoneAuthScreen from '@/screens/PhoneAuthScreen';
+import PhoneAuthScreen from '@/screens/EmailAuthScreen';
 
 export default function PhoneAuthRoute() {
   return <PhoneAuthScreen />;
