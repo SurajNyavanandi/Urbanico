@@ -7,7 +7,6 @@ import {
   Dimensions,
   TouchableOpacity,
   ScrollView,
-  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../services/api';
@@ -27,7 +26,7 @@ export default function EmailAuthScreen() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleContinue = async () => {
+  const handleRegister = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       alert('Please enter a valid email address');
@@ -55,101 +54,52 @@ export default function EmailAuthScreen() {
     }
   };
 
-  const handleSkip = () => {
-    router.push('/home');
-  };
-
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Background Gradient */}
-      <View style={styles.backgroundGradient} />
-
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleSkip}>
-          <Text style={styles.skipButton}>Skip</Text>
-        </TouchableOpacity>
+    <ScrollView 
+      style={styles.container} 
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.contentContainer}
+    >
+      {/* Logo */}
+      <View style={styles.logoContainer}>
+        <Text style={styles.logoText}>U</Text>
       </View>
 
-      <View style={styles.content}>
-        {/* Logo */}
-        <View style={styles.logoContainer}>
-          <View style={styles.logoBox}>
-            <Text style={styles.logoIcon}>🏗️</Text>
-          </View>
-          <Text style={styles.logoText}>urbanico</Text>
-        </View>
+      <Text style={styles.brandName}>urbanico</Text>
 
-        {/* Tagline */}
-        <Text style={styles.tagline}>Simplifying construction.</Text>
-        <Text style={styles.taglineSecond}>Empowering professionals.</Text>
+      {/* Title */}
+      <Text style={styles.title}>Welcome to urbanico</Text>
 
-        {/* Divider */}
-        <View style={styles.divider} />
+      {/* Email Input */}
+      <TextInput
+        style={styles.input}
+        placeholder="Email Address"
+        placeholderTextColor="#999999"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        value={email}
+        onChangeText={setEmail}
+      />
 
-        {/* Form Section */}
-        <Text style={styles.formTitle}>Enter your email</Text>
-        <Text style={styles.formSubtitle}>
-          Get instant access to materials, services, and professionals.
+      {/* Register Button */}
+      <TouchableOpacity
+        style={[
+          styles.button,
+          (!email || loading) && styles.buttonDisabled,
+        ]}
+        onPress={handleRegister}
+        disabled={!email || loading}
+      >
+        <Text style={styles.buttonText}>
+          {loading ? 'Registering...' : 'Register'}
         </Text>
+      </TouchableOpacity>
 
-        {/* Email Input */}
-        <View style={styles.emailInputContainer}>
-          <TextInput
-            style={styles.emailInput}
-            placeholder="name@example.com"
-            placeholderTextColor="#bdc3c7"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-          {email !== '' && (
-            <Text style={styles.inputCheck}>✓</Text>
-          )}
-        </View>
-
-        {email !== '' && (
-          <Text style={styles.displayEmail}>{email.toLowerCase().trim()}</Text>
-        )}
-
-        {/* Features Preview */}
-        <View style={styles.featuresContainer}>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureIcon}>📦</Text>
-            <Text style={styles.featureText}>Browse Materials</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureIcon}>👷</Text>
-            <Text style={styles.featureText}>Book Services</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureIcon}>🛒</Text>
-            <Text style={styles.featureText}>Track Basket</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.bottomSection}>
-        <Text style={styles.tcText}>
-          By continuing, you agree to our{' '}
-          <Text style={styles.tcLink}>T&C and Privacy policy</Text>
-        </Text>
-
-        <TouchableOpacity
-          style={[
-            styles.continueButton,
-            email !== '' && styles.continueButtonActive,
-          ]}
-          onPress={handleContinue}
-          disabled={email === '' || loading}
-        >
-          <Text style={styles.continueButtonText}>
-            {loading ? 'Sending OTP...' : 'Continue'}
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={styles.locationText}>Hyderabad | India</Text>
-      </View>
+      {/* Secondary Text */}
+      <Text style={styles.secondaryText}>
+        Already have an account?{' '}
+        <Text style={styles.link}>Log in</Text>
+      </Text>
     </ScrollView>
   );
 }
@@ -159,175 +109,76 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#ffffff',
   },
-  backgroundGradient: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: width * 0.5,
-    height: height * 0.4,
-    backgroundColor: '#2ecc71',
-    borderBottomLeftRadius: 100,
-    opacity: 0.1,
-  },
-  header: {
-    paddingTop: height * 0.02,
-    paddingRight: width * 0.05,
-    paddingBottom: height * 0.02,
-    alignItems: 'flex-end',
-  },
-  skipButton: {
-    fontSize: RFValue(14),
-    fontWeight: '600',
-    color: '#2ecc71',
-    paddingHorizontal: width * 0.04,
-    paddingVertical: height * 0.01,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: '#2ecc71',
-  },
-  content: {
-    paddingHorizontal: width * 0.06,
-    paddingVertical: height * 0.02,
+  contentContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: width * 0.08,
+    paddingVertical: height * 0.05,
   },
   logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: height * 0.03,
-    marginTop: height * 0.02,
-  },
-  logoBox: {
-    width: RFValue(48),
-    height: RFValue(48),
-    backgroundColor: '#2ecc71',
+    width: RFValue(60),
+    height: RFValue(60),
+    backgroundColor: '#7c3aed',
     borderRadius: RFValue(12),
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: width * 0.03,
-  },
-  logoIcon: {
-    fontSize: RFValue(28),
+    marginBottom: height * 0.02,
   },
   logoText: {
+    fontSize: RFValue(32),
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  brandName: {
+    fontSize: RFValue(16),
+    fontWeight: '600',
+    color: '#000000',
+    marginBottom: height * 0.06,
+  },
+  title: {
     fontSize: RFValue(24),
     fontWeight: '700',
     color: '#000000',
-    letterSpacing: 0.5,
+    marginBottom: height * 0.05,
+    textAlign: 'center',
   },
-  tagline: {
-    fontSize: RFValue(16),
-    color: '#7f8c8d',
-    marginBottom: height * 0.005,
-    fontWeight: '500',
-  },
-  taglineSecond: {
-    fontSize: RFValue(16),
-    color: '#2ecc71',
-    marginBottom: height * 0.03,
-    fontWeight: '600',
-  },
-  divider: {
-    width: width * 0.12,
-    height: 3,
-    backgroundColor: '#2ecc71',
-    borderRadius: 2,
-    marginBottom: height * 0.04,
-  },
-  formTitle: {
-    fontSize: RFValue(26),
-    fontWeight: '700',
-    color: '#000000',
-    marginBottom: height * 0.01,
-  },
-  formSubtitle: {
+  input: {
+    width: '100%',
+    height: RFValue(48),
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: RFValue(8),
+    paddingHorizontal: width * 0.04,
     fontSize: RFValue(14),
-    color: '#7f8c8d',
-    marginBottom: height * 0.04,
-    lineHeight: RFValue(20),
-  },
-  emailInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: '#ecf0f1',
-    paddingBottom: height * 0.015,
-    marginBottom: height * 0.02,
-  },
-  emailInput: {
-    flex: 1,
-    paddingVertical: height * 0.018,
-    fontSize: RFValue(16),
     color: '#000000',
-    fontWeight: '500',
+    marginBottom: height * 0.03,
+    backgroundColor: '#fafafa',
   },
-  inputCheck: {
-    fontSize: RFValue(18),
-    color: '#2ecc71',
-    fontWeight: '700',
-  },
-  displayEmail: {
-    fontSize: RFValue(12),
-    color: '#95a5a6',
-    fontWeight: '500',
-    marginBottom: height * 0.04,
-  },
-  featuresContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: '#f5f6fa',
-    borderRadius: RFValue(12),
-    padding: width * 0.04,
-    marginBottom: height * 0.04,
-  },
-  featureItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  featureIcon: {
-    fontSize: RFValue(24),
-    marginBottom: height * 0.01,
-  },
-  featureText: {
-    fontSize: RFValue(11),
-    color: '#2c3e50',
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  bottomSection: {
-    paddingHorizontal: width * 0.06,
-    paddingBottom: height * 0.05,
-    paddingTop: height * 0.02,
-  },
-  tcText: {
-    fontSize: RFValue(11),
-    color: '#7f8c8d',
-    marginBottom: height * 0.025,
-    lineHeight: RFValue(16),
-    textAlign: 'center',
-  },
-  tcLink: {
-    color: '#2ecc71',
-    fontWeight: '600',
-  },
-  continueButton: {
-    paddingVertical: height * 0.022,
-    borderRadius: RFValue(12),
-    backgroundColor: '#ecf0f1',
+  button: {
+    width: '100%',
+    height: RFValue(50),
+    backgroundColor: '#7c3aed',
+    borderRadius: RFValue(8),
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: height * 0.02,
+    marginBottom: height * 0.03,
   },
-  continueButtonActive: {
-    backgroundColor: '#2ecc71',
+  buttonDisabled: {
+    backgroundColor: '#d8c9f0',
   },
-  continueButtonText: {
+  buttonText: {
     fontSize: RFValue(16),
     fontWeight: '700',
     color: '#ffffff',
   },
-  locationText: {
-    fontSize: RFValue(12),
-    color: '#95a5a6',
-    fontWeight: '500',
+  secondaryText: {
+    fontSize: RFValue(13),
+    color: '#666666',
     textAlign: 'center',
+  },
+  link: {
+    color: '#7c3aed',
+    fontWeight: '600',
   },
 });

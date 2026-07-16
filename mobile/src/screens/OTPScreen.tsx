@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../services/api';
-import Loader from '../components/Loader';
-import Button from '../components/Button';
+import { AuthContext } from '../context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
@@ -24,41 +22,20 @@ const RFValue = (fontSize: number) => {
   return Math.min(heightPercent, widthPercent);
 };
 
-// Enhanced utility function with better error handling
-const safeAsyncStorageSet = async (key: string, value: string, retries = 5) => {
-  for (let i = 0; i < retries; i++) {
-    try {
-      await AsyncStorage.setItem(key, value);
-      // Verify the write was successful
-      const verifyValue = await AsyncStorage.getItem(key);
-      if (verifyValue === value) {
-        console.log(`✅ ${key} stored and verified successfully`);
-        return true;
-      } else {
-        throw new Error('Verification failed');
-      }
-    } catch (error) {
-      console.log(`⚠️ Attempt ${i + 1}/${retries} failed for ${key}:`, error);
-      if (i < retries - 1) {
-        // Exponential backoff: 300ms, 600ms, 900ms, 1200ms, 1500ms
-        await new Promise(resolve => setTimeout(resolve, 300 * (i + 1)));
-      }
-    }
-  }
-  console.log(`❌ Failed to store ${key} after ${retries} attempts`);
-  return false;
-};
-
 export default function OTPScreen() {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [timer, setTimer] = useState(60);
   const [resendDisabled, setResendDisabled] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [verifyingMessage, setVerifyingMessage] = useState('');
+  
   const router = useRouter();
   const params = useLocalSearchParams();
   const email = (params.email as string)?.toLowerCase().trim() || '';
   const inputRefs = useRef<(TextInput | null)[]>([]);
+  
+  const authContext = useContext(AuthContext);
+  if (!authContext) throw new Error('AuthContext not provided');
+  const { login } = authContext;
 
   useEffect(() => {
     if (timer === 0) {
@@ -102,64 +79,36 @@ export default function OTPScreen() {
     const otpCode = code || otp.join('');
     if (otpCode.length === 6) {
       setLoading(true);
-      setVerifyingMessage('Verifying OTP...');
       
       try {
-        console.log('🔄 Starting OTP verification...');
+        console.log('🔄 Verifying OTP...');
         const response = await api.verifyOTP(email, otpCode);
         
         if (response.success) {
           console.log('✅ OTP verified successfully');
-          setVerifyingMessage('Saving your data...');
-
+          
           try {
-            // Store both token and user data with verification
-            console.log('💾 Storing token...');
-            const tokenStored = await safeAsyncStorageSet('token', response.token, 5);
+            await login(response.token, response.user);
+            console.log('✅ Data saved');
             
-            console.log('💾 Storing user data...');
-            const userStored = await safeAsyncStorageSet('user', JSON.stringify(response.user), 5);
-            
-            if (tokenStored && userStored) {
-              console.log('✅ All data stored and verified successfully');
-              setVerifyingMessage('Redirecting to dashboard...');
-              
-              // CRITICAL: Wait 2 seconds to ensure data is fully persisted
-              // This prevents the race condition where HomeScreen checks
-              // AsyncStorage before the data is fully written
-              await new Promise(resolve => setTimeout(resolve, 2000));
-              
-              console.log('🚀 Navigating to home screen...');
-              router.push('/home');
-            } else {
-              console.log('⚠️ Storage partially failed');
-              setVerifyingMessage('Preparing your dashboard...');
-              // Wait a bit longer and navigate anyway
-              await new Promise(resolve => setTimeout(resolve, 2000));
-              router.push('/home');
-            }
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            router.push('/home');
           } catch (storageError) {
             console.error('❌ Storage error:', storageError);
-            // Still try to navigate
-            setVerifyingMessage('Preparing your dashboard...');
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            router.push('/home');
+            setLoading(false);
+            alert('Failed to save data. Please try again.');
           }
         } else {
           setLoading(false);
-          setVerifyingMessage('');
           alert(response.message || 'Invalid OTP');
           setOtp(['', '', '', '', '', '']);
           inputRefs.current[0]?.focus();
         }
       } catch (error) {
         setLoading(false);
-        setVerifyingMessage('');
         alert('Network error. Please try again.');
         console.error('❌ Verify error:', error);
       }
-    } else {
-      alert('Please enter all 6 digits');
     }
   };
 
@@ -186,139 +135,73 @@ export default function OTPScreen() {
     router.back();
   };
 
-  const formatTimer = () => {
-    const minutes = Math.floor(timer / 60);
-    const seconds = timer % 60;
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-  };
-
-  const maskEmail = (emailStr: string) => {
-    const [name, domain] = emailStr.split('@');
-    const maskedName = name.charAt(0) + '***' + name.charAt(name.length - 1);
-    return `${maskedName}@${domain}`;
-  };
-
-  if (loading) {
-    return (
-      <View style={[styles.container, styles.centerContent]}>
-        <Loader 
-          visible={true}
-          message={verifyingMessage || 'Verifying OTP...'}
-          size="large"
-          type="inline"
-          color="#2ecc71"
-        />
-      </View>
-    );
-  }
-
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Background Gradient */}
-      <View style={styles.backgroundGradient} />
-
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButtonContainer}>
-          <Text style={styles.backButton}>←</Text>
-        </TouchableOpacity>
+    <ScrollView 
+      style={styles.container}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.contentContainer}
+    >
+      {/* Logo */}
+      <View style={styles.logoContainer}>
+        <Text style={styles.logoText}>U</Text>
       </View>
 
-      <View style={styles.content}>
-        {/* Logo */}
-        <View style={styles.logoContainer}>
-          <View style={styles.logoBox}>
-            <Text style={styles.logoIcon}>🏗️</Text>
-          </View>
-          <Text style={styles.logoText}>urbanico</Text>
-        </View>
+      <Text style={styles.brandName}>urbanico</Text>
 
-        {/* Title */}
-        <Text style={styles.title}>Verify your email</Text>
-        <Text style={styles.subtitle}>
-          We sent a verification code to{'\n'}
-          <Text style={styles.emailHighlight}>{maskEmail(email)}</Text>
+      {/* Title */}
+      <Text style={styles.title}>Verify your email</Text>
+
+      {/* OTP Inputs - 6 boxes */}
+      <View style={styles.otpContainer}>
+        {otp.map((digit, index) => (
+          <TextInput
+            key={index}
+            ref={(ref) => {
+              inputRefs.current[index] = ref;
+            }}
+            style={[
+              styles.otpInput,
+              digit && styles.otpInputFilled,
+            ]}
+            maxLength={1}
+            keyboardType="number-pad"
+            value={digit}
+            onChangeText={(value) => handleOtpChange(index, value)}
+            onKeyPress={({ nativeEvent }) => {
+              if (nativeEvent.key === 'Backspace') {
+                handleBackspace(index);
+              }
+            }}
+            placeholder="0"
+            placeholderTextColor="#d0d0d0"
+            editable={!loading}
+          />
+        ))}
+      </View>
+
+      {/* Verify Button */}
+      <TouchableOpacity
+        style={[
+          styles.button,
+          (!otp.every((d) => d !== '') || loading) && styles.buttonDisabled,
+        ]}
+        onPress={() => handleVerify()}
+        disabled={!otp.every((d) => d !== '') || loading}
+      >
+        <Text style={styles.buttonText}>
+          {loading ? 'Verifying...' : 'Verify'}
         </Text>
+      </TouchableOpacity>
 
-        {/* OTP Input Container */}
-        <View style={styles.otpSection}>
-          <View style={styles.otpContainer}>
-            {otp.map((digit, index) => (
-              <TextInput
-                key={index}
-                ref={(ref) => {
-                  inputRefs.current[index] = ref;
-                }}
-                style={[
-                  styles.otpInput,
-                  digit && styles.otpInputFilled,
-                  otp[index] !== '' && styles.otpInputActive,
-                ]}
-                maxLength={1}
-                keyboardType="number-pad"
-                value={digit}
-                onChangeText={(value) => handleOtpChange(index, value)}
-                onKeyPress={({ nativeEvent }) => {
-                  if (nativeEvent.key === 'Backspace') {
-                    handleBackspace(index);
-                  }
-                }}
-                selectionColor="#2ecc71"
-                placeholder="•"
-                placeholderTextColor="#e0e0e0"
-                editable={!loading}
-              />
-            ))}
-          </View>
-        </View>
-
-        {/* Timer */}
-        <View style={styles.timerContainer}>
-          <View style={styles.timerBadge}>
-            <Text style={styles.timerIcon}>⏱️</Text>
-            <Text style={styles.timerText}>{formatTimer()}</Text>
-          </View>
-          <Text style={styles.timerLabel}>Code expires in</Text>
-        </View>
-
-        {/* Resend Section */}
-        <View style={styles.resendContainer}>
-          <Text style={styles.resendLabel}>Didn't receive code?</Text>
-          <TouchableOpacity 
-            onPress={handleResend} 
-            disabled={resendDisabled || loading}
-            style={styles.resendButtonTouch}
-          >
-            <Text
-              style={[
-                styles.resendButtonText,
-                (resendDisabled || loading) && styles.resendButtonTextDisabled,
-              ]}
-            >
-              Resend
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Help Text */}
-        <Text style={styles.helpText}>
-          Check your spam folder if you don't see it
+      {/* Resend Button */}
+      <TouchableOpacity onPress={handleResend} disabled={resendDisabled || loading}>
+        <Text style={[
+          styles.resendText,
+          (resendDisabled || loading) && styles.resendTextDisabled,
+        ]}>
+          Resend Code
         </Text>
-      </View>
-
-      <View style={styles.bottomSection}>
-        <Button
-          onPress={() => handleVerify()}
-          title="Verify"
-          disabled={!otp.every((digit) => digit !== '')}
-          loading={loading}
-          variant="primary"
-          size="large"
-        />
-
-        <TouchableOpacity onPress={handleBack} style={styles.changeEmailButton}>
-          <Text style={styles.changeEmailText}>Change email</Text>
-        </TouchableOpacity>
-      </View>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -328,184 +211,87 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#ffffff',
   },
-  centerContent: {
+  contentContainer: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  backgroundGradient: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: width * 0.5,
-    height: height * 0.3,
-    backgroundColor: '#2ecc71',
-    borderBottomLeftRadius: 100,
-    opacity: 0.1,
-  },
-  header: {
-    paddingTop: height * 0.02,
-    paddingLeft: width * 0.05,
-    paddingBottom: height * 0.02,
-  },
-  backButtonContainer: {
-    width: RFValue(44),
-    height: RFValue(44),
-    borderRadius: RFValue(12),
-    backgroundColor: '#f5f6fa',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backButton: {
-    fontSize: RFValue(20),
-    color: '#2c3e50',
-    fontWeight: '700',
-  },
-  content: {
-    paddingHorizontal: width * 0.06,
-    paddingVertical: height * 0.02,
+    paddingHorizontal: width * 0.08,
+    paddingVertical: height * 0.05,
   },
   logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: height * 0.03,
-  },
-  logoBox: {
-    width: RFValue(40),
-    height: RFValue(40),
-    backgroundColor: '#2ecc71',
-    borderRadius: RFValue(10),
+    width: RFValue(60),
+    height: RFValue(60),
+    backgroundColor: '#7c3aed',
+    borderRadius: RFValue(12),
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: width * 0.03,
-  },
-  logoIcon: {
-    fontSize: RFValue(22),
+    marginBottom: height * 0.02,
   },
   logoText: {
-    fontSize: RFValue(18),
+    fontSize: RFValue(32),
     fontWeight: '700',
+    color: '#ffffff',
+  },
+  brandName: {
+    fontSize: RFValue(16),
+    fontWeight: '600',
     color: '#000000',
-    letterSpacing: 0.3,
+    marginBottom: height * 0.06,
   },
   title: {
-    fontSize: RFValue(28),
+    fontSize: RFValue(24),
     fontWeight: '700',
     color: '#000000',
-    marginBottom: height * 0.01,
-  },
-  subtitle: {
-    fontSize: RFValue(14),
-    color: '#7f8c8d',
-    marginBottom: height * 0.06,
-    lineHeight: RFValue(20),
-  },
-  emailHighlight: {
-    color: '#2ecc71',
-    fontWeight: '600',
-  },
-  otpSection: {
     marginBottom: height * 0.05,
+    textAlign: 'center',
   },
   otpContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     gap: width * 0.02,
+    marginBottom: height * 0.04,
+    flexWrap: 'wrap',
   },
   otpInput: {
-    flex: 1,
-    height: width * 0.14,
-    borderWidth: 2,
-    borderColor: '#ecf0f1',
-    borderRadius: RFValue(12),
+    width: RFValue(45),
+    height: RFValue(45),
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: RFValue(8),
     textAlign: 'center',
-    fontSize: RFValue(24),
+    fontSize: RFValue(18),
     fontWeight: '700',
     color: '#000000',
     backgroundColor: '#fafafa',
   },
   otpInputFilled: {
-    borderColor: '#e0e0e0',
-    backgroundColor: '#ffffff',
+    borderColor: '#7c3aed',
+    backgroundColor: '#f3e8ff',
   },
-  otpInputActive: {
-    borderColor: '#2ecc71',
-    backgroundColor: '#f0fdf4',
-  },
-  timerContainer: {
+  button: {
+    width: '100%',
+    height: RFValue(50),
+    backgroundColor: '#7c3aed',
+    borderRadius: RFValue(8),
     alignItems: 'center',
-    marginBottom: height * 0.05,
-    paddingVertical: height * 0.02,
-  },
-  timerBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f6fa',
-    paddingHorizontal: width * 0.04,
-    paddingVertical: height * 0.012,
-    borderRadius: RFValue(20),
-    marginBottom: height * 0.01,
-  },
-  timerIcon: {
-    fontSize: RFValue(16),
-    marginRight: width * 0.02,
-  },
-  timerText: {
-    fontSize: RFValue(14),
-    fontWeight: '700',
-    color: '#2c3e50',
-  },
-  timerLabel: {
-    fontSize: RFValue(12),
-    color: '#95a5a6',
-    fontWeight: '500',
-  },
-  resendContainer: {
-    flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
     marginBottom: height * 0.03,
-    flexWrap: 'wrap',
   },
-  resendLabel: {
-    fontSize: RFValue(13),
-    color: '#7f8c8d',
-    marginRight: width * 0.02,
+  buttonDisabled: {
+    backgroundColor: '#d8c9f0',
   },
-  resendButtonTouch: {
-    paddingVertical: height * 0.005,
-  },
-  resendButtonText: {
-    fontSize: RFValue(13),
+  buttonText: {
+    fontSize: RFValue(16),
     fontWeight: '700',
-    color: '#2ecc71',
-    borderBottomWidth: 1,
-    borderBottomColor: '#2ecc71',
-    paddingBottom: 2,
+    color: '#ffffff',
   },
-  resendButtonTextDisabled: {
-    color: '#bdc3c7',
-    borderBottomColor: '#bdc3c7',
-  },
-  helpText: {
-    fontSize: RFValue(11),
-    color: '#95a5a6',
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  bottomSection: {
-    paddingHorizontal: width * 0.06,
-    paddingBottom: height * 0.05,
-  },
-  changeEmailButton: {
-    paddingVertical: height * 0.015,
-    alignItems: 'center',
-  },
-  changeEmailText: {
+  resendText: {
     fontSize: RFValue(13),
-    color: '#2ecc71',
+    color: '#7c3aed',
     fontWeight: '600',
-    borderBottomWidth: 1,
-    borderBottomColor: '#2ecc71',
-    paddingBottom: 2,
+    textAlign: 'center',
+  },
+  resendTextDisabled: {
+    color: '#999999',
   },
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,9 +7,12 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
+  FlatList,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AuthContext } from '../context/AuthContext';
 import Loader from '../components/Loader';
 
 const { width, height } = Dimensions.get('window');
@@ -31,113 +34,83 @@ const MATERIALS = [
   { id: '6', name: 'Centring', emoji: '📐' },
 ];
 
-const SERVICES = [
-  { id: '1', name: 'Mason', emoji: '👷', status: 'Available' },
-  { id: '2', name: 'Fabricator', emoji: '🔨', status: 'Available' },
-  { id: '3', name: 'Painter', emoji: '🎨', status: 'Coming Soon' },
+const BANNERS = [
+  { id: '1', emoji: '🚀', title: 'Deliver', subtitle: 'Fast & Safe', color: '#1a5c3a' },
+  { id: '2', emoji: '🎯', title: 'Track', subtitle: 'Real-time updates', color: '#2c5f4f' },
+  { id: '3', emoji: '⚡', title: 'Premium', subtitle: 'Quality materials', color: '#1a5c3a' },
 ];
 
-// Enhanced utility function with verification
-const safeAsyncStorageGet = async (key: string, retries = 5) => {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const value = await AsyncStorage.getItem(key);
-      if (value !== null) {
-        console.log(`✅ Retrieved ${key} on attempt ${i + 1}`);
-        return value;
-      } else {
-        console.log(`⚠️ ${key} not found on attempt ${i + 1}/${retries}`);
-      }
-    } catch (error) {
-      console.log(`⚠️ Error retrieving ${key} on attempt ${i + 1}:`, error);
-    }
-    
-    if (i < retries - 1) {
-      // Exponential backoff: 300ms, 600ms, 900ms, 1200ms, 1500ms
-      await new Promise(resolve => setTimeout(resolve, 300 * (i + 1)));
-    }
-  }
-  
-  console.log(`❌ Failed to retrieve ${key} after ${retries} attempts`);
-  return null;
-};
+const SERVICES = [
+  { id: '1', name: 'Mason', emoji: '👷' },
+  { id: '2', name: 'Fabricator', emoji: '🔨' },
+  { id: '3', name: 'Painter', emoji: '🎨' },
+];
+
+const MATERIAL_CARD_WIDTH = (width - width * 0.1 - 8) / 3; // 3 cards + small gap
 
 export default function HomeScreen() {
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState('materials');
+  const [materialIndex, setMaterialIndex] = useState(0);
+  const [bannerIndex, setBannerIndex] = useState(0);
+  
   const router = useRouter();
+  const materialScrollRef = useRef<FlatList>(null);
+  const bannerScrollRef = useRef<FlatList>(null);
+
+  const authContext = useContext(AuthContext);
+  if (!authContext) throw new Error('AuthContext not provided');
+  const { user, token, loading, logout } = authContext;
 
   useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
-    try {
-      console.log('🔍 Starting authentication check...');
-      
-      // CRITICAL: Wait for AsyncStorage to fully initialize
-      // This prevents the race condition where we check before data is written
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      console.log('📦 Retrieving token from AsyncStorage...');
-      const token = await safeAsyncStorageGet('token', 5);
-      
-      if (!token) {
-        console.log('❌ No token found - redirecting to login');
-        await new Promise(resolve => setTimeout(resolve, 300));
-        router.replace('/');
-        return;
-      }
-
-      console.log('✅ Token found - retrieving user data...');
-      const userData = await safeAsyncStorageGet('user', 5);
-      
-      if (userData) {
-        try {
-          const parsedUser = JSON.parse(userData);
-          setUser(parsedUser);
-          console.log('✅ User authenticated:', parsedUser.email);
-        } catch (parseError) {
-          console.error('⚠️ Error parsing user data:', parseError);
-          // Set a default user if parsing fails
-          setUser({ email: 'User' });
-        }
-      } else {
-        console.log('⚠️ User data not found, using default');
-        setUser({ email: 'User' });
-      }
-    } catch (error) {
-      console.error('❌ Auth check error:', error);
-      await new Promise(resolve => setTimeout(resolve, 300));
+    if (!loading && !token) {
+      console.log('❌ No token found - redirecting to login');
       router.replace('/');
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [token, loading]);
 
   const handleLogout = async () => {
     try {
-      setLoading(true);
-      await AsyncStorage.removeItem('token');
-      await AsyncStorage.removeItem('user');
+      await logout();
       console.log('✅ Logged out successfully');
-      await new Promise(resolve => setTimeout(resolve, 300));
       router.replace('/');
     } catch (error) {
       console.error('❌ Logout error:', error);
       alert('Error logging out');
-      setLoading(false);
     }
   };
 
-  const filteredMaterials = MATERIALS.filter((item) =>
-    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const handleMaterialScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const contentOffsetX = event.nativeEvent.contentOffset.x;
+    const currentIndex = Math.round(contentOffsetX / (MATERIAL_CARD_WIDTH + 4));
+    setMaterialIndex(currentIndex);
+  };
+
+  const handleBannerScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const contentOffsetX = event.nativeEvent.contentOffset.x;
+    const bannerWidth = width - width * 0.1;
+    const currentIndex = Math.round(contentOffsetX / bannerWidth);
+    setBannerIndex(currentIndex);
+  };
+
+  const renderMaterialCard = ({ item }: { item: typeof MATERIALS[0] }) => (
+    <TouchableOpacity style={styles.materialCard}>
+      <View style={styles.materialImageContainer}>
+        <Text style={styles.materialEmoji}>{item.emoji}</Text>
+      </View>
+      <Text style={styles.materialName}>{item.name}</Text>
+    </TouchableOpacity>
   );
 
-  const filteredServices = SERVICES.filter((item) =>
-    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const renderBannerCard = ({ item }: { item: typeof BANNERS[0] }) => (
+    <TouchableOpacity style={[styles.bannerCard, { backgroundColor: item.color }]}>
+      <View style={styles.bannerContent}>
+        <Text style={styles.bannerEmoji}>{item.emoji}</Text>
+        <View style={styles.bannerText}>
+          <Text style={styles.bannerTitle}>{item.title}</Text>
+          <Text style={styles.bannerSubtitle}>{item.subtitle}</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
   );
 
   if (loading) {
@@ -154,169 +127,163 @@ export default function HomeScreen() {
     );
   }
 
+  if (!token) {
+    return null;
+  }
+
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.logoHeaderContainer}>
-          <View style={styles.logoHeaderBox}>
-            <Text style={styles.logoHeaderIcon}>🏗️</Text>
-          </View>
-          <View style={styles.headerTextContainer}>
-            <Text style={styles.headerGreeting}>urbanico</Text>
-            {user && (
-              <Text style={styles.headerEmail} numberOfLines={1}>
-                {user.email || 'Welcome'}
-              </Text>
-            )}
-          </View>
-        </View>
-        <TouchableOpacity
-          style={styles.logoutButton}
-          onPress={handleLogout}
-        >
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <Text style={styles.searchIcon}>🔍</Text>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search materials, services..."
-          placeholderTextColor="#bdc3c7"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-        {searchQuery !== '' && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Text style={styles.clearIcon}>✕</Text>
+    <View style={styles.mainContainer}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.locationButton}>
+            <Text style={styles.locationIcon}>📍</Text>
+            <Text style={styles.locationText}>Home</Text>
+            <Text style={styles.dropdownArrow}>▼</Text>
           </TouchableOpacity>
-        )}
-      </View>
+        </View>
 
-      {/* Tabs */}
-      <View style={styles.tabsContainer}>
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === 'materials' && styles.tabButtonActive,
-          ]}
-          onPress={() => setActiveTab('materials')}
-        >
-          <Text style={styles.tabIcon}>📦</Text>
-          <Text style={styles.tabLabel}>Materials</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === 'services' && styles.tabButtonActive,
-          ]}
-          onPress={() => setActiveTab('services')}
-        >
-          <Text style={styles.tabIcon}>👷</Text>
-          <Text style={styles.tabLabel}>Services</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === 'basket' && styles.tabButtonActive,
-          ]}
-          onPress={() => setActiveTab('basket')}
-        >
-          <Text style={styles.tabIcon}>🛒</Text>
-          <Text style={styles.tabLabel}>Basket</Text>
-        </TouchableOpacity>
-      </View>
+        {/* Search Bar */}
+        <View style={styles.searchContainer}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="search"
+            placeholderTextColor="#95a5a6"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          <TouchableOpacity style={styles.searchButton}>
+            <Text style={styles.searchIcon}>🔍</Text>
+          </TouchableOpacity>
+        </View>
 
-      {/* Content */}
-      {activeTab === 'materials' && (
-        <View style={styles.contentSection}>
+        {/* Materials Section */}
+        <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Materials</Text>
-          <View style={styles.itemsGrid}>
-            {filteredMaterials.map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.itemCard}
-              >
-                <View style={styles.itemIconContainer}>
-                  <Text style={styles.itemEmoji}>{item.emoji}</Text>
-                </View>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemPrice}>₹XXX/unit</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <TouchableOpacity>
+            <Text style={styles.sectionArrow}>→</Text>
+          </TouchableOpacity>
         </View>
-      )}
 
-      {activeTab === 'services' && (
-        <View style={styles.contentSection}>
-          <Text style={styles.sectionTitle}>Services</Text>
-          <View style={styles.servicesList}>
-            {filteredServices.map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.serviceCard}
-              >
-                <View style={styles.serviceIconContainer}>
-                  <Text style={styles.serviceEmoji}>{item.emoji}</Text>
-                </View>
-                <View style={styles.serviceInfo}>
-                  <Text style={styles.serviceName}>{item.name}</Text>
-                  <Text style={styles.serviceStatus}>
-                    {item.status === 'Available' ? (
-                      <Text style={styles.statusAvailable}>● {item.status}</Text>
-                    ) : (
-                      <Text style={styles.statusComing}>{item.status}</Text>
-                    )}
-                  </Text>
-                </View>
-                <Text style={styles.serviceArrow}>→</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+        {/* Materials Carousel - 3 cards visible */}
+        <View style={styles.carouselContainer}>
+          <FlatList
+            ref={materialScrollRef}
+            data={MATERIALS}
+            renderItem={renderMaterialCard}
+            keyExtractor={(item) => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={handleMaterialScroll}
+            contentContainerStyle={styles.materialsList}
+          />
         </View>
-      )}
 
-      {activeTab === 'basket' && (
-        <View style={styles.contentSection}>
-          <View style={styles.emptyBasketContainer}>
-            <Text style={styles.emptyBasketEmoji}>🛒</Text>
-            <Text style={styles.emptyBasketText}>Your basket is empty</Text>
-            <Text style={styles.emptyBasketSubtext}>
-              Add materials and services to get started
-            </Text>
-            <TouchableOpacity
-              style={styles.continueShopping}
-              onPress={() => setActiveTab('materials')}
-            >
-              <Text style={styles.continueShoppingText}>Browse Materials</Text>
+        {/* Carousel Dots */}
+        <View style={styles.dotsContainer}>
+          {MATERIALS.map((_, index) => (
+            <View
+              key={index}
+              style={[
+                styles.dot,
+                index === materialIndex && styles.activeDot,
+              ]}
+            />
+          ))}
+        </View>
+
+        {/* Banner Section */}
+        <View style={styles.bannerSectionContainer}>
+          <FlatList
+            ref={bannerScrollRef}
+            data={BANNERS}
+            renderItem={renderBannerCard}
+            keyExtractor={(item) => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={width - width * 0.1}
+            decelerationRate="fast"
+            scrollEventThrottle={16}
+            onScroll={handleBannerScroll}
+            contentContainerStyle={styles.bannersList}
+          />
+        </View>
+
+        {/* Banner Dots */}
+        <View style={styles.bannerDotsContainer}>
+          {BANNERS.map((_, index) => (
+            <View
+              key={index}
+              style={[
+                styles.dot,
+                index === bannerIndex && styles.activeDot,
+              ]}
+            />
+          ))}
+        </View>
+
+        {/* Services Section */}
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>Services</Text>
+            <Text style={styles.comingSoon}>(Coming Soon)</Text>
+          </View>
+          <TouchableOpacity>
+            <Text style={styles.sectionArrow}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Services Grid */}
+        <View style={styles.servicesGrid}>
+          {SERVICES.map((service) => (
+            <TouchableOpacity key={service.id} style={styles.serviceCard}>
+              <View style={styles.serviceIconContainer}>
+                <Text style={styles.serviceEmoji}>{service.emoji}</Text>
+              </View>
+              <Text style={styles.serviceName}>{service.name}</Text>
             </TouchableOpacity>
-          </View>
+          ))}
         </View>
-      )}
 
-      {/* Coming Soon Banner */}
-      <View style={styles.bannerContainer}>
-        <View style={styles.banner}>
-          <Text style={styles.bannerEmoji}>🎯</Text>
-          <View style={styles.bannerTextContainer}>
-            <Text style={styles.bannerTitle}>Track & Manage</Text>
-            <Text style={styles.bannerSubtext}>
-              Real-time updates on your orders
-            </Text>
-          </View>
-        </View>
+        <View style={styles.bottomSpacing} />
+      </ScrollView>
+
+      {/* Bottom Navigation */}
+      <View style={styles.bottomNav}>
+        <TouchableOpacity style={styles.navItem}>
+          <Text style={styles.navIcon}>🏠</Text>
+          <Text style={[styles.navLabel, styles.navLabelActive]}>Home</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navItem}>
+          <Text style={styles.navIcon}>🛒</Text>
+          <Text style={styles.navLabel}>Basket</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navItem}>
+          <Text style={styles.navIcon}>❤️</Text>
+          <Text style={styles.navLabel}>Favorites</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navItem} onPress={handleLogout}>
+          <Text style={styles.navIcon}>👤</Text>
+          <Text style={styles.navLabel}>Account</Text>
+        </TouchableOpacity>
       </View>
-
-      <View style={styles.bottomSpacer} />
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  mainContainer: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+  },
+  scrollView: {
+    flex: 1,
+    paddingBottom: height * 0.1,
+  },
   container: {
     flex: 1,
     backgroundColor: '#ffffff',
@@ -325,277 +292,263 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+
+  // Header
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: width * 0.05,
-    paddingTop: height * 0.04,
+    paddingTop: height * 0.02,
     paddingBottom: height * 0.02,
-    borderBottomWidth: 1,
-    borderBottomColor: '#ecf0f1',
   },
-  logoHeaderContainer: {
+  locationButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    gap: width * 0.02,
   },
-  logoHeaderBox: {
-    width: RFValue(44),
-    height: RFValue(44),
-    backgroundColor: '#2ecc71',
-    borderRadius: RFValue(10),
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: width * 0.03,
+  locationIcon: {
+    fontSize: RFValue(18),
   },
-  logoHeaderIcon: {
-    fontSize: RFValue(24),
-  },
-  headerTextContainer: {
-    flex: 1,
-  },
-  headerGreeting: {
+  locationText: {
     fontSize: RFValue(16),
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#000000',
   },
-  headerEmail: {
-    fontSize: RFValue(11),
-    color: '#7f8c8d',
-    marginTop: 2,
+  dropdownArrow: {
+    fontSize: RFValue(10),
+    color: '#000000',
   },
-  logoutButton: {
-    paddingHorizontal: width * 0.04,
-    paddingVertical: height * 0.01,
-    backgroundColor: '#f5f6fa',
-    borderRadius: RFValue(8),
-    marginLeft: width * 0.03,
-  },
-  logoutText: {
-    fontSize: RFValue(12),
-    color: '#2ecc71',
-    fontWeight: '600',
-  },
+
+  // Search
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: width * 0.05,
     marginVertical: height * 0.02,
+    backgroundColor: '#e8f0f7',
+    borderRadius: RFValue(25),
     paddingHorizontal: width * 0.04,
-    backgroundColor: '#f5f6fa',
-    borderRadius: RFValue(12),
-    borderWidth: 1,
-    borderColor: '#ecf0f1',
-  },
-  searchIcon: {
-    fontSize: RFValue(18),
-    marginRight: width * 0.02,
   },
   searchInput: {
     flex: 1,
     paddingVertical: height * 0.015,
     fontSize: RFValue(14),
     color: '#000000',
-    fontWeight: '500',
   },
-  clearIcon: {
-    fontSize: RFValue(16),
-    color: '#95a5a6',
-    marginLeft: width * 0.02,
+  searchButton: {
+    padding: width * 0.02,
   },
-  tabsContainer: {
+  searchIcon: {
+    fontSize: RFValue(18),
+  },
+
+  // Section Header
+  sectionHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     paddingHorizontal: width * 0.05,
-    marginBottom: height * 0.02,
-    gap: width * 0.02,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: height * 0.012,
-    paddingHorizontal: width * 0.02,
-    backgroundColor: '#f5f6fa',
-    borderRadius: RFValue(10),
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: width * 0.01,
-  },
-  tabButtonActive: {
-    backgroundColor: '#2ecc71',
-  },
-  tabIcon: {
-    fontSize: RFValue(14),
-  },
-  tabLabel: {
-    fontSize: RFValue(12),
-    fontWeight: '600',
-    color: '#000000',
-  },
-  contentSection: {
-    paddingHorizontal: width * 0.05,
-    paddingBottom: height * 0.02,
+    marginTop: height * 0.03,
+    marginBottom: height * 0.015,
   },
   sectionTitle: {
     fontSize: RFValue(18),
     fontWeight: '700',
     color: '#000000',
-    marginBottom: height * 0.02,
   },
-  itemsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+  comingSoon: {
+    fontSize: RFValue(11),
+    color: '#7f8c8d',
+    fontWeight: '500',
+    marginTop: 2,
   },
-  itemCard: {
-    width: (width - width * 0.1) / 2,
-    paddingVertical: height * 0.02,
-    paddingHorizontal: width * 0.03,
-    backgroundColor: '#f5f6fa',
-    borderRadius: RFValue(12),
-    alignItems: 'center',
-    marginBottom: height * 0.02,
-    borderWidth: 1,
-    borderColor: '#ecf0f1',
+  sectionArrow: {
+    fontSize: RFValue(18),
+    color: '#000000',
+    fontWeight: '700',
   },
-  itemIconContainer: {
-    width: RFValue(56),
-    height: RFValue(56),
-    backgroundColor: '#ffffff',
-    borderRadius: RFValue(12),
-    alignItems: 'center',
-    justifyContent: 'center',
+
+  // Materials Carousel
+  carouselContainer: {
+    height: MATERIAL_CARD_WIDTH + height * 0.03,
     marginBottom: height * 0.01,
   },
-  itemEmoji: {
+  materialsList: {
+    paddingHorizontal: width * 0.05,
+    gap: 4,
+  },
+  materialCard: {
+    width: MATERIAL_CARD_WIDTH,
+    paddingVertical: height * 0.015,
+    paddingHorizontal: width * 0.02,
+    backgroundColor: '#f9f9f9',
+    borderRadius: RFValue(12),
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e8e8e8',
+  },
+  materialImageContainer: {
+    width: MATERIAL_CARD_WIDTH * 0.6,
+    height: MATERIAL_CARD_WIDTH * 0.6,
+    backgroundColor: '#ffffff',
+    borderRadius: RFValue(8),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: height * 0.008,
+  },
+  materialEmoji: {
     fontSize: RFValue(28),
   },
-  itemName: {
-    fontSize: RFValue(13),
+  materialName: {
+    fontSize: RFValue(12),
     fontWeight: '600',
     color: '#000000',
-    marginBottom: 2,
   },
-  itemPrice: {
-    fontSize: RFValue(11),
-    color: '#2ecc71',
-    fontWeight: '600',
+
+  // Dots
+  dotsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: width * 0.015,
+    marginBottom: height * 0.02,
   },
-  servicesList: {
-    gap: height * 0.015,
+  bannerDotsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: width * 0.015,
+    marginBottom: height * 0.02,
   },
-  serviceCard: {
+  dot: {
+    width: RFValue(6),
+    height: RFValue(6),
+    borderRadius: RFValue(3),
+    backgroundColor: '#d0d0d0',
+  },
+  activeDot: {
+    backgroundColor: '#000000',
+    width: RFValue(8),
+    height: RFValue(8),
+    borderRadius: RFValue(4),
+  },
+
+  // Banner
+  bannerSectionContainer: {
+    height: width * 0.4,
+    marginBottom: height * 0.015,
+  },
+  bannersList: {
+    paddingHorizontal: width * 0.05,
+    gap: width * 0.03,
+  },
+  bannerCard: {
+    width: width - width * 0.1,
+    backgroundColor: '#1a5c3a',
+    borderRadius: RFValue(12),
+    padding: width * 0.04,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  bannerContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: height * 0.018,
-    paddingHorizontal: width * 0.04,
-    backgroundColor: '#f5f6fa',
-    borderRadius: RFValue(12),
+    gap: width * 0.03,
+  },
+  bannerEmoji: {
+    fontSize: RFValue(40),
+  },
+  bannerText: {
+    flex: 1,
+  },
+  bannerTitle: {
+    fontSize: RFValue(16),
+    fontWeight: '700',
+    color: '#ffd700',
+  },
+  bannerSubtitle: {
+    fontSize: RFValue(11),
+    color: '#ffffff',
+    marginTop: 3,
+  },
+
+  // Services
+  servicesGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingHorizontal: width * 0.03,
+    marginBottom: height * 0.02,
+  },
+  serviceCard: {
+    width: (width - width * 0.08) / 3,
+    paddingVertical: height * 0.015,
+    paddingHorizontal: width * 0.015,
+    backgroundColor: '#f9f9f9',
+    borderRadius: RFValue(10),
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: '#ecf0f1',
   },
   serviceIconContainer: {
-    width: RFValue(48),
-    height: RFValue(48),
+    width: RFValue(50),
+    height: RFValue(50),
     backgroundColor: '#ffffff',
     borderRadius: RFValue(10),
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: width * 0.04,
+    marginBottom: height * 0.008,
+    borderWidth: 1,
+    borderColor: '#ecf0f1',
   },
   serviceEmoji: {
     fontSize: RFValue(24),
   },
-  serviceInfo: {
-    flex: 1,
-  },
   serviceName: {
-    fontSize: RFValue(14),
-    fontWeight: '700',
-    color: '#000000',
-  },
-  serviceStatus: {
     fontSize: RFValue(11),
-    color: '#7f8c8d',
-    marginTop: 2,
-  },
-  statusAvailable: {
-    color: '#2ecc71',
     fontWeight: '600',
+    color: '#000000',
+    textAlign: 'center',
   },
-  statusComing: {
+
+  // Bottom Navigation
+  bottomNav: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    height: height * 0.08,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: '#ecf0f1',
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  navItem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flex: 1,
+    height: '100%',
+  },
+  navIcon: {
+    fontSize: RFValue(18),
+    marginBottom: height * 0.005,
+  },
+  navLabel: {
+    fontSize: RFValue(9),
     color: '#95a5a6',
     fontWeight: '500',
   },
-  serviceArrow: {
-    fontSize: RFValue(16),
+  navLabelActive: {
     color: '#2ecc71',
     fontWeight: '700',
   },
-  emptyBasketContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: height * 0.08,
-  },
-  emptyBasketEmoji: {
-    fontSize: RFValue(64),
-    marginBottom: height * 0.02,
-  },
-  emptyBasketText: {
-    fontSize: RFValue(18),
-    fontWeight: '700',
-    color: '#000000',
-    marginBottom: height * 0.01,
-  },
-  emptyBasketSubtext: {
-    fontSize: RFValue(13),
-    color: '#7f8c8d',
-    marginBottom: height * 0.04,
-    textAlign: 'center',
-  },
-  continueShopping: {
-    paddingHorizontal: width * 0.06,
-    paddingVertical: height * 0.015,
-    backgroundColor: '#2ecc71',
-    borderRadius: RFValue(10),
-  },
-  continueShoppingText: {
-    fontSize: RFValue(14),
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  bannerContainer: {
-    paddingHorizontal: width * 0.05,
-    marginVertical: height * 0.03,
-  },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: width * 0.04,
-    paddingVertical: height * 0.025,
-    backgroundColor: '#f0fdf4',
-    borderRadius: RFValue(12),
-    borderWidth: 1,
-    borderColor: '#2ecc71',
-  },
-  bannerEmoji: {
-    fontSize: RFValue(28),
-    marginRight: width * 0.03,
-  },
-  bannerTextContainer: {
-    flex: 1,
-  },
-  bannerTitle: {
-    fontSize: RFValue(14),
-    fontWeight: '700',
-    color: '#000000',
-  },
-  bannerSubtext: {
-    fontSize: RFValue(11),
-    color: '#7f8c8d',
-    marginTop: 2,
-  },
-  bottomSpacer: {
-    height: height * 0.05,
+
+  // Spacing
+  bottomSpacing: {
+    height: height * 0.08,
   },
 });
