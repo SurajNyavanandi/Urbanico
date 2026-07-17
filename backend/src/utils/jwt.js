@@ -2,10 +2,10 @@ import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET || "secret";
 
-export const generateToken = (phoneNumber) => {
+export const generateToken = (email) => {
   return jwt.sign(
     {
-      phoneNumber,
+      email,
     },
     JWT_SECRET,
     {

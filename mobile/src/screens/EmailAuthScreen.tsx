@@ -9,7 +9,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { api } from '../services/api';
+import { api } from '@/services/api';
 
 const { width, height } = Dimensions.get('window');
 

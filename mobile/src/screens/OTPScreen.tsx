@@ -9,8 +9,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { api } from '../services/api';
-import { AuthContext } from '../context/AuthContext';
+import { api } from '@/services/api';
+import { AuthContext } from '@/context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
