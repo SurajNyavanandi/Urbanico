@@ -7,16 +7,9 @@ import {
   View,
   ActivityIndicator,
 } from 'react-native';
+import { RFValue } from '@/utils/RFValue';
 
 const { width, height } = Dimensions.get('window');
-
-const RFValue = (fontSize: number) => {
-  const standardScreenHeight = 812;
-  const standardScreenWidth = 375;
-  const heightPercent = (fontSize * height) / standardScreenHeight;
-  const widthPercent = (fontSize * width) / standardScreenWidth;
-  return Math.min(heightPercent, widthPercent);
-};
 
 interface ButtonProps {
   onPress: () => void;

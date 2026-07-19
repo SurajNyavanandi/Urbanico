@@ -25,9 +25,9 @@ export default function HomeScreen() {
   // ========== HANDLERS ==========
 
   const handleCategoryPress = (categoryId: string, categoryName: string) => {
-    // Navigate to ProductListingScreen with proper parameters
+    // Navigate to CategoryGridScreen to show all items in this category
     router.push({
-      pathname: '/product-listing',
+      pathname: '/category-grid',
       params: {
         categoryId,
         categoryName,
@@ -36,9 +36,9 @@ export default function HomeScreen() {
   };
 
   const handleViewAll = (categoryId: string, categoryName: string) => {
-    // Navigate to ProductListingScreen with proper parameters
+    // Navigate to CategoryGridScreen to show all items in this category
     router.push({
-      pathname: '/product-listing',
+      pathname: '/category-grid',
       params: {
         categoryId,
         categoryName,

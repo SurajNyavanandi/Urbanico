@@ -11,17 +11,11 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
+import { HeaderComponent } from '@/components/HeaderComponent';
 import { getProductById } from '@/data/mockData';
+import { RFValue } from '@/utils/RFValue';
 
 const { width } = Dimensions.get('window');
-
-const RFValue = (fontSize: number) => {
-  const standardScreenHeight = 812;
-  const standardScreenWidth = 375;
-  const heightPercent = (fontSize * Dimensions.get('window').height) / standardScreenHeight;
-  const widthPercent = (fontSize * width) / standardScreenWidth;
-  return Math.min(heightPercent, widthPercent);
-};
 
 export default function ProductDetailScreen() {
   const router = useRouter();
@@ -89,6 +83,10 @@ export default function ProductDetailScreen() {
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
       >
+        <HeaderComponent
+          title="Error"
+          onBackPress={handleBackPress}
+        />
         <View style={styles.errorContainer}>
           <Text style={{ color: theme.text }}>Product not found</Text>
         </View>
@@ -108,30 +106,11 @@ export default function ProductDetailScreen() {
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
     >
-      {/* ===== Header with Back Button ===== */}
-      <View
-        style={[
-          styles.header,
-          { borderBottomColor: theme.backgroundElement },
-        ]}
-      >
-        <TouchableOpacity
-          onPress={handleBackPress}
-          style={styles.backButtonContainer}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={[styles.backButton, { color: theme.text }]}>←</Text>
-        </TouchableOpacity>
-
-        <Text
-          numberOfLines={1}
-          style={[styles.headerTitle, { color: theme.text }]}
-        >
-          {product.title}
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
+      {/* ===== Header ===== */}
+      <HeaderComponent
+        title={product.title}
+        onBackPress={handleBackPress}
+      />
 
       {/* ===== Content ===== */}
       <ScrollView
@@ -294,30 +273,6 @@ export default function ProductDetailScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderBottomWidth: 1,
-  },
-  backButtonContainer: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backButton: {
-    fontSize: RFValue(24),
-    fontWeight: '700',
-  },
-  headerTitle: {
-    fontSize: RFValue(16),
-    fontWeight: '700',
-    flex: 1,
-    textAlign: 'center',
   },
   scrollContent: {
     flexGrow: 1,

@@ -10,16 +10,9 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
 import { Product } from '@/components/Common/types';
+import { RFValue } from '@/utils/RFValue';
 
 const { width } = Dimensions.get('window');
-
-const RFValue = (fontSize: number) => {
-  const standardScreenHeight = 812;
-  const standardScreenWidth = 375;
-  const heightPercent = (fontSize * (Dimensions.get('window').height)) / standardScreenHeight;
-  const widthPercent = (fontSize * width) / standardScreenWidth;
-  return Math.min(heightPercent, widthPercent);
-};
 
 interface ProductListingCardProps {
   product: Product;

@@ -2,15 +2,14 @@ import React, { useMemo } from 'react';
 import {
   ScrollView,
   View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
   SafeAreaView,
+  StyleSheet,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
 import { GridViewComponent, CardItem } from '@/components';
+import { HeaderComponent } from '@/components/HeaderComponent';
 import { mockCategories } from '@/data/mockData';
 
 export default function CategoryGridScreen() {
@@ -30,13 +29,13 @@ export default function CategoryGridScreen() {
   // ========== HANDLERS ==========
 
   const handleCardPress = (item: CardItem) => {
+    // Navigate to ProductListingScreen with item name for filtering
     router.push({
-      pathname: '/item-detail',
+      pathname: '/product-listing',
       params: {
-        itemId: item.id,
-        itemTitle: item.title,
-        imageUrl: item.imageUrl,
         categoryId,
+        categoryName: item.title, // Use item title as the subcategory name
+        itemId: item.id,
       },
     });
   };
@@ -51,30 +50,11 @@ export default function CategoryGridScreen() {
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
     >
-      {/* ===== Header with Back Button ===== */}
-      <View
-        style={[
-          styles.header,
-          { borderBottomColor: theme.backgroundElement },
-        ]}
-      >
-        <TouchableOpacity 
-          onPress={handleBackPress} 
-          style={styles.backButtonContainer}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={[styles.backButton, { color: theme.text }]}>←</Text>
-        </TouchableOpacity>
-
-        <Text 
-          style={[styles.headerTitle, { color: theme.text }]}
-          numberOfLines={1}
-        >
-          {categoryName}
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
+      {/* ===== Header ===== */}
+      <HeaderComponent
+        title={categoryName}
+        onBackPress={handleBackPress}
+      />
 
       {/* ===== Grid Content ===== */}
       <ScrollView
@@ -97,30 +77,6 @@ export default function CategoryGridScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderBottomWidth: 1,
-  },
-  backButtonContainer: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backButton: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    flex: 1,
-    textAlign: 'center',
   },
   scrollContent: {
     flexGrow: 1,

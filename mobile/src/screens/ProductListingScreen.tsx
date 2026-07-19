@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ScrollView,
   View,
   Text,
   TextInput,
@@ -15,25 +14,20 @@ import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
 import { ProductListingCard } from '@/components/ProductListingCard';
 import { ProductVariantModal } from '@/components/ProductVariantModal';
+import { HeaderComponent } from '@/components/HeaderComponent';
 import { Product, Variant } from '@/components/Common/types';
 import { getProductsByCategory } from '@/data/mockData';
+import { RFValue } from '@/utils/RFValue';
 
 const { width } = Dimensions.get('window');
-
-const RFValue = (fontSize: number) => {
-  const standardScreenHeight = 812;
-  const standardScreenWidth = 375;
-  const heightPercent = (fontSize * Dimensions.get('window').height) / standardScreenHeight;
-  const widthPercent = (fontSize * width) / standardScreenWidth;
-  return Math.min(heightPercent, widthPercent);
-};
 
 export default function ProductListingScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const theme = useTheme();
 
-  // Safely extract categoryId and categoryName, handling both string and array returns
+  // Extract params - categoryId is the main category (materials/services)
+  // categoryName is now the item name (e.g., "Sand", "Stone", "Mason")
   const categoryIdParam = params.categoryId;
   const categoryId = Array.isArray(categoryIdParam) 
     ? categoryIdParam[0] 
@@ -48,11 +42,22 @@ export default function ProductListingScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  // Get products for this category
+  // Get all products for this category, then filter by item name
   const allProducts = useMemo(() => {
     console.log('📦 Loading products for category:', categoryId);
-    return getProductsByCategory(categoryId);
-  }, [categoryId]);
+    const products = getProductsByCategory(categoryId);
+    
+    // Filter products by the item name (categoryName)
+    if (categoryName) {
+      const filteredByItem = products.filter(product =>
+        product.title.toLowerCase().includes(categoryName.toLowerCase())
+      );
+      console.log(`Filtered ${filteredByItem.length} products matching "${categoryName}"`);
+      return filteredByItem;
+    }
+    
+    return products;
+  }, [categoryId, categoryName]);
 
   // Filter products based on search text
   const filteredProducts = useMemo(() => {
@@ -78,7 +83,7 @@ export default function ProductListingScreen() {
     // Navigate to product detail with selected variant
     if (selectedProduct) {
       router.push({
-        pathname: '/product-detail',
+        pathname: '/product-details',
         params: {
           productId: selectedProduct.id,
           productTitle: selectedProduct.title,
@@ -103,34 +108,19 @@ export default function ProductListingScreen() {
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
     >
-      {/* ===== Header Section with Search ===== */}
+      {/* ===== Header ===== */}
+      <HeaderComponent
+        title={categoryName}
+        onBackPress={handleBackPress}
+      />
+
+      {/* ===== Search Bar ===== */}
       <View
         style={[
-          styles.headerSection,
-          { borderBottomColor: theme.backgroundElement },
+          styles.searchContainer,
+          { backgroundColor: theme.background },
         ]}
       >
-        {/* Back Button + Title */}
-        <View style={styles.titleRow}>
-          <TouchableOpacity
-            onPress={handleBackPress}
-            style={styles.backButtonContainer}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Text style={[styles.backButton, { color: theme.text }]}>←</Text>
-          </TouchableOpacity>
-
-          <Text
-            style={[styles.headerTitle, { color: theme.text }]}
-            numberOfLines={1}
-          >
-            {categoryName}
-          </Text>
-
-          <View style={{ width: 40 }} />
-        </View>
-
-        {/* Search Bar */}
         <View
           style={[
             styles.searchBar,
@@ -192,33 +182,10 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  headerSection: {
+  searchContainer: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.two,
-    borderBottomWidth: 1,
-    gap: Spacing.two,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  backButtonContainer: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backButton: {
-    fontSize: RFValue(24),
-    fontWeight: '700',
-  },
-  headerTitle: {
-    fontSize: RFValue(18),
-    fontWeight: '700',
-    flex: 1,
-    textAlign: 'center',
   },
   searchBar: {
     flexDirection: 'row',
@@ -226,7 +193,6 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     paddingHorizontal: Spacing.three,
     height: 45,
-    marginBottom: Spacing.one,
   },
   searchInput: {
     flex: 1,

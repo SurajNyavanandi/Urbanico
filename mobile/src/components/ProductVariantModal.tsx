@@ -11,16 +11,9 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
 import { Product, Variant } from '@/components/Common/types';
+import { RFValue } from '@/utils/RFValue';
 
 const { width, height } = Dimensions.get('window');
-
-const RFValue = (fontSize: number) => {
-  const standardScreenHeight = 812;
-  const standardScreenWidth = 375;
-  const heightPercent = (fontSize * height) / standardScreenHeight;
-  const widthPercent = (fontSize * width) / standardScreenWidth;
-  return Math.min(heightPercent, widthPercent);
-};
 
 interface ProductVariantModalProps {
   visible: boolean;

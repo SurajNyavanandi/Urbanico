@@ -1,5 +1,4 @@
-import EmailAuthScreen from '@/screens/EmailAuthScreen';
-
+import HomeScreen from '@/screens/HomeScreen';
 export default function Index() {
-  return <EmailAuthScreen />;
+  return <HomeScreen />;
 }

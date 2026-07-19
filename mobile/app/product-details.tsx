@@ -1,5 +1,4 @@
 import ProductDetailScreen from '@/screens/ProductDetailScreen';
-
-export default function ProductDetailRoute() {
+export default function ProductDetailsRoute() {
   return <ProductDetailScreen />;
 }

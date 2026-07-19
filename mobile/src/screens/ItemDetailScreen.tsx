@@ -12,6 +12,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
+import { HeaderComponent } from '@/components/HeaderComponent';
 
 export default function ItemDetailScreen() {
   const router = useRouter();
@@ -38,26 +39,11 @@ export default function ItemDetailScreen() {
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
     >
-      {/* ===== Header with Back Button ===== */}
-      <View
-        style={[
-          styles.header,
-          { borderBottomColor: theme.backgroundElement },
-        ]}
-      >
-        <TouchableOpacity onPress={handleBackPress}>
-          <Text style={[styles.backButton, { color: theme.text }]}>←</Text>
-        </TouchableOpacity>
-
-        <Text
-          numberOfLines={1}
-          style={[styles.headerTitle, { color: theme.text }]}
-        >
-          {itemTitle}
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
+      {/* ===== Header ===== */}
+      <HeaderComponent
+        title={itemTitle}
+        onBackPress={handleBackPress}
+      />
 
       {/* ===== Content ===== */}
       <ScrollView
@@ -134,24 +120,6 @@ export default function ItemDetailScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderBottomWidth: 1,
-  },
-  backButton: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    flex: 1,
-    textAlign: 'center',
   },
   scrollContent: {
     flexGrow: 1,
