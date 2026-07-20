@@ -6,6 +6,8 @@ import {
   StyleSheet,
   ViewStyle,
   Dimensions,
+  Image,
+  ImageSourcePropType,
 } from 'react-native';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
@@ -34,11 +36,12 @@ export const ProductListingCard = React.memo(
       if (minPrice === maxPrice) {
         return `₹${minPrice}`;
       }
-      return `₹${minPrice} - ₹${maxPrice}`;
+      return `From ₹${minPrice} - ₹${maxPrice}`;
     };
 
-    // Check if imageUrl is an emoji
-    const isEmoji = product.imageUrl && product.imageUrl.length <= 20;
+    // Check if imageUrl is an emoji or image
+    const isEmoji = typeof product.imageUrl === 'string' && product.imageUrl.length <= 20;
+    const isImage = typeof product.imageUrl !== 'string';
 
     return (
       <TouchableOpacity
@@ -52,17 +55,25 @@ export const ProductListingCard = React.memo(
             { backgroundColor: theme.backgroundElement },
           ]}
         >
-          {/* Product Image/Emoji Section */}
+          {/* Product Image/Emoji Section - LEFT */}
           <View style={styles.imageSection}>
             {isEmoji ? (
-              <Text style={styles.emoji}>{product.imageUrl}</Text>
+              <View style={styles.emojiContainer}>
+                <Text style={styles.emoji}>{product.imageUrl as string}</Text>
+              </View>
+            ) : isImage ? (
+              <Image
+                source={product.imageUrl as ImageSourcePropType}
+                style={styles.productImage}
+                resizeMode="cover"
+              />
             ) : (
               <View style={styles.imagePlaceholder}>
                 <Text style={{ color: '#999' }}>Image</Text>
               </View>
             )}
 
-            {/* Badge */}
+            {/* Badge positioned on image */}
             {product.badge && (
               <View style={[styles.badge, { backgroundColor: '#FFC107' }]}>
                 <Text style={styles.badgeText}>{product.badge}</Text>
@@ -70,11 +81,11 @@ export const ProductListingCard = React.memo(
             )}
           </View>
 
-          {/* Content Section */}
+          {/* Content Section - MIDDLE */}
           <View style={styles.contentSection}>
             {/* Product Title */}
             <Text
-              numberOfLines={2}
+              numberOfLines={1}
               style={[styles.title, { color: theme.text }]}
             >
               {product.title}
@@ -90,22 +101,23 @@ export const ProductListingCard = React.memo(
               </Text>
             )}
 
-            {/* Price Range */}
+            {/* Price Display */}
             <Text
+              numberOfLines={1}
               style={[styles.priceRange, { color: theme.textSecondary }]}
             >
-              Starting from {getPriceRange()}
+              {getPriceRange()}
             </Text>
           </View>
 
-          {/* Action Button */}
+          {/* Action Button - RIGHT */}
           <View style={styles.actionSection}>
             <TouchableOpacity
-              style={[styles.addButton, { backgroundColor: '#FFC107' }]}
+              style={[styles.viewButton, { backgroundColor: '#0B7FE8' }]}
               onPress={() => onPress(product)}
               activeOpacity={0.8}
             >
-              <Text style={styles.addButtonText}>Add to Cart</Text>
+              <Text style={styles.viewButtonText}>View</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -119,30 +131,45 @@ ProductListingCard.displayName = 'ProductListingCard';
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginBottom: Spacing.two,
+    marginBottom: 0, // ✅ CHANGED: Remove margin - spacing is handled by FlatList gap property
   },
   cardContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
     overflow: 'hidden',
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.two,
-    gap: Spacing.two,
-    minHeight: 120,
+    paddingHorizontal: Spacing.one,
+    paddingVertical: Spacing.half,
+    gap: Spacing.one,
+    minHeight: 90,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 1,
   },
   imageSection: {
-    width: 100,
-    height: 100,
+    width: 80,
+    height: 80,
     borderRadius: 8,
     backgroundColor: '#f5f5f5',
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
     flexShrink: 0,
+    overflow: 'hidden',
+  },
+  emojiContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   emoji: {
-    fontSize: 48,
+    fontSize: 35,
+  },
+  productImage: {
+    width: '100%',
+    height: '100%',
   },
   imagePlaceholder: {
     justifyContent: 'center',
@@ -150,17 +177,17 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: -5,
-    right: -5,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    minHeight: 20,
+    top: -2,
+    right: -2,
+    paddingVertical: 2,
+    paddingHorizontal: 5,
+    borderRadius: 3,
+    minHeight: 16,
     justifyContent: 'center',
     alignItems: 'center',
   },
   badgeText: {
-    fontSize: 10,
+    fontSize: RFValue(9),
     fontWeight: '700',
     color: '#000',
   },
@@ -168,38 +195,40 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     gap: Spacing.half,
+    paddingRight: Spacing.half,
   },
   title: {
-    fontSize: RFValue(14),
+    fontSize: RFValue(13),
     fontWeight: '700',
-    lineHeight: 18,
-  },
-  description: {
-    fontSize: RFValue(12),
-    fontWeight: '500',
     lineHeight: 16,
   },
+  description: {
+    fontSize: RFValue(11),
+    fontWeight: '500',
+    lineHeight: 14,
+  },
   priceRange: {
-    fontSize: RFValue(12),
+    fontSize: RFValue(10),
     fontWeight: '600',
-    marginTop: Spacing.half,
+    marginTop: 2,
   },
   actionSection: {
     justifyContent: 'flex-end',
     height: '100%',
+    paddingVertical: Spacing.half,
   },
-  addButton: {
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.one,
-    borderRadius: 8,
+  viewButton: {
+    paddingHorizontal: Spacing.one + 2,
+    paddingVertical: Spacing.half,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: 36,
+    minHeight: 32,
   },
-  addButtonText: {
+  viewButtonText: {
     fontSize: RFValue(11),
     fontWeight: '700',
-    color: '#000',
+    color: '#ffffff',
     textAlign: 'center',
   },
 });

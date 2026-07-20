@@ -5,6 +5,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   ViewStyle,
+  Image,
+  ImageSourcePropType,
 } from 'react-native';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
@@ -24,6 +26,10 @@ export const CardComponent = React.memo(
     const borderColor = isSelected ? '#2ecc71' : '#E0E0E0';
     const borderWidth = isSelected ? 3 : 1;
 
+    // Check if imageUrl is emoji (string with small length) or image (number/object)
+    const isEmoji = typeof item.imageUrl === 'string' && item.imageUrl.length <= 20;
+    const isImage = typeof item.imageUrl !== 'string';
+
     return (
       <TouchableOpacity
         onPress={() => onPress(item)}
@@ -40,9 +46,17 @@ export const CardComponent = React.memo(
             },
           ]}
         >
-          {/* Icon/Emoji Container */}
+          {/* Icon/Emoji/Image Container */}
           <View style={styles.iconContainer}>
-            <Text style={styles.emoji}>{item.imageUrl}</Text>
+            {isEmoji ? (
+              <Text style={styles.emoji}>{item.imageUrl as string}</Text>
+            ) : isImage ? (
+              <Image
+                source={item.imageUrl as ImageSourcePropType}
+                style={styles.productImage}
+                resizeMode="cover"
+              />
+            ) : null}
           </View>
 
           {/* Badge - positioned absolutely */}
@@ -88,6 +102,10 @@ const styles = StyleSheet.create({
   },
   emoji: {
     fontSize: 60,
+  },
+  productImage: {
+    width: '100%',
+    height: '100%',
   },
   badge: {
     position: 'absolute',

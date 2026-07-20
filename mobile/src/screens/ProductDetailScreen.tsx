@@ -7,6 +7,8 @@ import {
   StyleSheet,
   SafeAreaView,
   Dimensions,
+  Image,
+  ImageSourcePropType,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@/hooks/use-theme';
@@ -94,8 +96,9 @@ export default function ProductDetailScreen() {
     );
   }
 
-  // Check if imageUrl is an emoji
-  const isEmoji = product.imageUrl && product.imageUrl.length <= 20;
+  // Check if imageUrl is an emoji or actual image
+  const isEmoji = typeof product.imageUrl === 'string' && product.imageUrl.length <= 20;
+  const isImage = typeof product.imageUrl !== 'string';
 
   // Calculate total price
   const totalPrice = selectedVariant.price * quantity;
@@ -126,7 +129,20 @@ export default function ProductDetailScreen() {
                 { backgroundColor: theme.backgroundElement },
               ]}
             >
-              <Text style={styles.emoji}>{product.imageUrl}</Text>
+              <Text style={styles.emoji}>{product.imageUrl as string}</Text>
+            </View>
+          ) : isImage ? (
+            <View
+              style={[
+                styles.iconContainer,
+                { backgroundColor: theme.backgroundElement },
+              ]}
+            >
+              <Image
+                source={product.imageUrl as ImageSourcePropType}
+                style={styles.productImage}
+                resizeMode="cover"
+              />
             </View>
           ) : (
             <View
@@ -190,19 +206,21 @@ export default function ProductDetailScreen() {
           </View>
 
           {/* Additional Info */}
-          <View style={styles.sectionContainer}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-              Variant Options
-            </Text>
-            <TouchableOpacity
-              onPress={handleBackPress}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.changeVariantLink, { color: '#0B7FE8' }]}>
-                Change variant or quantity →
+          {product.variants.length > 1 && (
+            <View style={styles.sectionContainer}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                Variant Options
               </Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                onPress={handleBackPress}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.changeVariantLink, { color: '#0B7FE8' }]}>
+                  Change variant →
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Quantity Selector */}
           <View style={styles.quantitySection}>
@@ -294,6 +312,10 @@ const styles = StyleSheet.create({
   },
   emoji: {
     fontSize: RFValue(80),
+  },
+  productImage: {
+    width: '100%',
+    height: '100%',
   },
   placeholderText: {
     fontSize: RFValue(14),

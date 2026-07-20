@@ -25,7 +25,6 @@ export default function HomeScreen() {
   // ========== HANDLERS ==========
 
   const handleCategoryPress = (categoryId: string, categoryName: string) => {
-    // Navigate to CategoryGridScreen to show all items in this category
     router.push({
       pathname: '/category-grid',
       params: {
@@ -36,7 +35,6 @@ export default function HomeScreen() {
   };
 
   const handleViewAll = (categoryId: string, categoryName: string) => {
-    // Navigate to CategoryGridScreen to show all items in this category
     router.push({
       pathname: '/category-grid',
       params: {
@@ -103,7 +101,7 @@ export default function HomeScreen() {
           variant="horizontal"
           showViewAll={true}
           onItemPress={(item: CardItem) => 
-            handleCategoryPress(mockCategories[0].id, mockCategories[0].name)
+            handleCategoryPress(mockCategories[0].id, item.title)
           }
           onViewAll={() => 
             handleViewAll(mockCategories[0].id, mockCategories[0].name)
@@ -121,7 +119,7 @@ export default function HomeScreen() {
           variant="horizontal"
           showViewAll={true}
           onItemPress={(item: CardItem) => 
-            handleCategoryPress(mockCategories[1].id, mockCategories[1].name)
+            handleCategoryPress(mockCategories[1].id, item.title)
           }
           onViewAll={() => 
             handleViewAll(mockCategories[1].id, mockCategories[1].name)

@@ -34,7 +34,7 @@ export default function CategoryGridScreen() {
       pathname: '/product-listing',
       params: {
         categoryId,
-        categoryName: item.title, // Use item title as the subcategory name
+        categoryName: item.title,
         itemId: item.id,
       },
     });

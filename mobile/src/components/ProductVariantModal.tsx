@@ -29,11 +29,17 @@ export const ProductVariantModal = React.memo(
 
     if (!product) return null;
 
+    // For single variant products, auto-select the first variant
+    const defaultVariantId = selectedVariantId || product.variants[0]?.id;
+
     const handleSelectVariant = (variant: Variant) => {
       setSelectedVariantId(variant.id);
       onSelectVariant(variant);
       onClose();
     };
+
+    // Get the selected variant for display in the button
+    const selectedVariant = product.variants.find(v => v.id === defaultVariantId) || product.variants[0];
 
     return (
       <Modal
@@ -58,12 +64,14 @@ export const ProductVariantModal = React.memo(
                 { borderBottomColor: theme.backgroundElement },
               ]}
             >
-              <Text
-                numberOfLines={1}
-                style={[styles.headerTitle, { color: theme.text }]}
-              >
-                {product.title}
-              </Text>
+              <View style={styles.headerTitleContainer}>
+                <Text
+                  numberOfLines={2}
+                  style={[styles.headerTitle, { color: theme.text }]}
+                >
+                  {product.title}
+                </Text>
+              </View>
               <TouchableOpacity
                 onPress={onClose}
                 style={styles.closeButton}
@@ -89,7 +97,7 @@ export const ProductVariantModal = React.memo(
               </View>
             )}
 
-            {/* Select any one label */}
+            {/* Select variant label */}
             <View style={styles.labelSection}>
               <Text style={[styles.selectLabel, { color: theme.text }]}>
                 Select any one
@@ -113,32 +121,37 @@ export const ProductVariantModal = React.memo(
                       styles.variantItem,
                       {
                         backgroundColor:
-                          selectedVariantId === variant.id
-                            ? theme.backgroundSelected
+                          defaultVariantId === variant.id
+                            ? '#E3F2FD'
                             : 'transparent',
                         borderColor:
-                          selectedVariantId === variant.id
-                            ? theme.text
-                            : theme.backgroundElement,
+                          defaultVariantId === variant.id
+                            ? '#0B7FE8'
+                            : '#E0E0E0',
                       },
                     ]}
                   >
-                    {/* Left Section: Name and Price */}
+                    {/* Left Section: Name and Price on same row */}
                     <View style={styles.variantContent}>
-                      <Text
-                        style={[styles.variantName, { color: theme.text }]}
-                      >
-                        {variant.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.variantPrice,
-                          { color: theme.textSecondary },
-                        ]}
-                      >
-                        ₹{variant.price}
-                        {variant.unit && ` / ${variant.unit}`}
-                      </Text>
+                      <View style={styles.variantInfoRow}>
+                        <Text
+                          style={[
+                            styles.variantName,
+                            { color: theme.text },
+                            defaultVariantId === variant.id && styles.variantNameSelected,
+                          ]}
+                        >
+                          {variant.name}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.variantPriceInline,
+                            { color: theme.text },
+                          ]}
+                        >
+                          ₹{variant.price.toLocaleString('en-IN')}
+                        </Text>
+                      </View>
                     </View>
 
                     {/* Right Section: Radio Button */}
@@ -146,15 +159,18 @@ export const ProductVariantModal = React.memo(
                       style={[
                         styles.radioButton,
                         {
-                          borderColor: theme.text,
+                          borderColor:
+                            defaultVariantId === variant.id
+                              ? '#0B7FE8'
+                              : '#BDBDBD',
                           backgroundColor:
-                            selectedVariantId === variant.id
-                              ? theme.text
+                            defaultVariantId === variant.id
+                              ? '#0B7FE8'
                               : 'transparent',
                         },
                       ]}
                     >
-                      {selectedVariantId === variant.id && (
+                      {defaultVariantId === variant.id && (
                         <View style={styles.radioButtonInner} />
                       )}
                     </View>
@@ -167,14 +183,10 @@ export const ProductVariantModal = React.memo(
             <View style={styles.footerSection}>
               <TouchableOpacity
                 style={[styles.addButton, { backgroundColor: '#0B7FE8' }]}
-                onPress={onClose}
+                onPress={() => handleSelectVariant(selectedVariant)}
               >
                 <Text style={styles.addButtonText}>
-                  Add Item | ₹
-                  {selectedVariantId
-                    ? product.variants.find(v => v.id === selectedVariantId)
-                        ?.price
-                    : product.variants[0]?.price}
+                  Add Item | ₹{selectedVariant.price.toLocaleString('en-IN')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -207,10 +219,13 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderBottomWidth: 1,
   },
-  headerTitle: {
-    fontSize: RFValue(16),
-    fontWeight: '700',
+  headerTitleContainer: {
     flex: 1,
+    marginRight: Spacing.two,
+  },
+  headerTitle: {
+    fontSize: RFValue(18),
+    fontWeight: '700',
   },
   closeButton: {
     width: 36,
@@ -219,7 +234,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   closeButtonText: {
-    fontSize: RFValue(20),
+    fontSize: RFValue(24),
     fontWeight: '700',
   },
   descriptionSection: {
@@ -234,8 +249,7 @@ const styles = StyleSheet.create({
   },
   labelSection: {
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.one,
+    paddingVertical: Spacing.two,
   },
   selectLabel: {
     fontSize: RFValue(14),
@@ -257,21 +271,28 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: '#E0E0E0',
   },
   variantContent: {
     flex: 1,
-    gap: Spacing.half,
+  },
+  variantInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   variantName: {
     fontSize: RFValue(14),
     fontWeight: '600',
-    lineHeight: 16,
+    flex: 1,
   },
-  variantPrice: {
-    fontSize: RFValue(12),
-    fontWeight: '500',
-    lineHeight: 14,
+  variantNameSelected: {
+    fontWeight: '700',
+  },
+  variantPriceInline: {
+    fontSize: RFValue(14),
+    fontWeight: '700',
+    marginLeft: 'auto',
   },
   radioButton: {
     width: 20,
@@ -280,6 +301,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
+    marginLeft: Spacing.one,
   },
   radioButtonInner: {
     width: 8,

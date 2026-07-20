@@ -1,19 +1,16 @@
-/**
- * Extended Types for Products with Variants
- * File: mobile/src/components/Common/types.ts
- */
+import { ImageSourcePropType } from 'react-native';
 
 export interface Variant {
   id: string;
   name: string;
   price: number;
-  unit?: string; // e.g., "KG", "Ton", etc.
+  unit?: string;
 }
 
 export interface Product {
   id: string;
   title: string;
-  imageUrl: string; // Can be emoji or image URL
+  imageUrl: string | number | ImageSourcePropType;
   description?: string;
   variants: Variant[];
   badge?: string;
@@ -22,7 +19,7 @@ export interface Product {
 export interface CardItem {
   id: string;
   title: string;
-  imageUrl: string;
+  imageUrl: string | number | ImageSourcePropType;
   badge?: string;
 }
 
@@ -30,11 +27,11 @@ export interface Category {
   id: string;
   name: string;
   items: CardItem[];
-  products?: Product[]; // New field to support detailed products
+  products?: Product[];
 }
 
 export interface SelectedVariant extends Variant {
   productId: string;
   productTitle: string;
-  productImage: string;
+  productImage: string | number | ImageSourcePropType;
 }
