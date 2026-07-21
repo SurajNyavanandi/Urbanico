@@ -29,13 +29,14 @@ export default function CategoryGridScreen() {
   // ========== HANDLERS ==========
 
   const handleCardPress = (item: CardItem) => {
+    // ✅ NOTE: itemId is being passed correctly here
     // Navigate to ProductListingScreen with item name for filtering
     router.push({
       pathname: '/product-listing',
       params: {
         categoryId,
         categoryName: item.title,
-        itemId: item.id,
+        itemId: item.id,  // ✅ This passes the specific item ID (e.g., 'materials-sand')
       },
     });
   };

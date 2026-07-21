@@ -14,7 +14,7 @@ import { Spacing } from '@/constants/theme';
 import { ProductListingCard } from '@/components/ProductListingCard';
 import { ProductVariantModal } from '@/components/ProductVariantModal';
 import { HeaderComponent } from '@/components/HeaderComponent';
-import { getProductsByCategory } from '@/data/mockData';
+import { getProductsByCategory, getProductsByItem } from '@/data/mockData';
 import { Product, Variant } from '@/components/Common/types';
 import { RFValue } from '@/utils/RFValue';
 
@@ -27,17 +27,30 @@ export default function ProductListingScreen() {
 
   const categoryId = (params.categoryId as string) || '';
   const categoryName = (params.categoryName as string) || 'Products';
+  const itemId = (params.itemId as string) || '';
   const [searchText, setSearchText] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [variantModalVisible, setVariantModalVisible] = useState(false);
 
-  // Get all products for this category
+  // Get products based on itemId or categoryId
   const allProducts = useMemo(() => {
-    console.log('📦 Loading products for category:', categoryId);
-    const products = getProductsByCategory(categoryId);
+    console.log('📦 Loading products...');
+    console.log('   itemId:', itemId);
+    console.log('   categoryId:', categoryId);
+    
+    let products: Product[];
+    
+    if (itemId) {
+      console.log('📦 Using itemId filter');
+      products = getProductsByItem(itemId);
+    } else {
+      console.log('📦 Using categoryId filter');
+      products = getProductsByCategory(categoryId);
+    }
+    
     console.log('📦 Found products:', products.length);
     return products;
-  }, [categoryId]);
+  }, [itemId, categoryId]);
 
   // Filter products based on search text
   const filteredProducts = useMemo(() => {
@@ -124,6 +137,7 @@ export default function ProductListingScreen() {
             <ProductListingCard
               product={item}
               onPress={handleProductPress}
+              containerStyle={styles.productCardWrapper}
             />
           )}
           scrollEnabled={true}
@@ -131,6 +145,7 @@ export default function ProductListingScreen() {
           contentContainerStyle={styles.listContent}
           scrollEventThrottle={16}
           style={styles.flatList}
+          nestedScrollEnabled={false}
         />
       ) : (
         <View style={styles.emptyContainer}>
@@ -173,16 +188,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     marginLeft: Spacing.one,
   },
-  // ✅ FIX 1: Add flex to FlatList to expand and fill available space
   flatList: {
     flex: 1,
+    width: '100%',
   },
-  // ✅ FIX 2 (UPDATED): Add gap between cards + proper padding
   listContent: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.half,
-    paddingBottom: Spacing.four, // ✅ Increased for bottom tab bar
-    gap: Spacing.two, // ✅ NEW: Space between each card
+    paddingBottom: Spacing.four,
+    gap: Spacing.two,
+    flexGrow: 1,
+  },
+  productCardWrapper: {
+    width: '100%',
+    maxWidth: '100%',
   },
   emptyContainer: {
     flex: 1,

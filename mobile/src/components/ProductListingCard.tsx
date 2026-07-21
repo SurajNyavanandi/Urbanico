@@ -131,7 +131,8 @@ ProductListingCard.displayName = 'ProductListingCard';
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginBottom: 0, // ✅ CHANGED: Remove margin - spacing is handled by FlatList gap property
+    marginBottom: 0,
+    maxWidth: '100%',
   },
   cardContainer: {
     flexDirection: 'row',
@@ -142,6 +143,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.half,
     gap: Spacing.one,
     minHeight: 90,
+    maxHeight: 120,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -216,6 +218,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     height: '100%',
     paddingVertical: Spacing.half,
+    flexShrink: 0,
   },
   viewButton: {
     paddingHorizontal: Spacing.one + 2,
@@ -224,6 +227,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     minHeight: 32,
+    minWidth: 60,
   },
   viewButtonText: {
     fontSize: RFValue(11),
